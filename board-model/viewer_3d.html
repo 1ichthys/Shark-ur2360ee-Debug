@@ -1,0 +1,2200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shark UR2360EE — 3D Board &amp; Multimeter Probe Guide</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-2: #1c222c;
+      --panel-3: #212936;
+      --border: #2a3342;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #00b8b1;
+      --accent-soft: rgba(0, 184, 177, 0.16);
+      --red: #ff3b3b;
+      --red-soft: rgba(255, 59, 59, 0.16);
+      --black-probe: #e2e8f0;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.16);
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      font-size: 13px;
+    }
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+    }
+    /* TOP HEADER */
+    .topbar {
+      height: 44px;
+      flex: 0 0 44px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 10px;
+      z-index: 30;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .brand-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      white-space: nowrap;
+    }
+    .badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(0, 184, 177, 0.35);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+    }
+    .sep {
+      width: 1px; height: 20px;
+      background: var(--border);
+      margin: 0 2px;
+      flex: 0 0 1px;
+    }
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+    .btn:hover { background: #263040; border-color: #3f4c63; }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary {
+      background: var(--accent-soft);
+      border-color: rgba(0, 184, 177, 0.55);
+      color: #84fff9;
+    }
+    .btn.primary:hover { background: rgba(0, 184, 177, 0.28); border-color: var(--accent); }
+    .btn.on {
+      background: rgba(0, 184, 177, 0.24);
+      border-color: var(--accent);
+      color: #a8fffb;
+    }
+    .btn.red-btn {
+      background: var(--red-soft);
+      border-color: rgba(255, 59, 59, 0.55);
+      color: #ff9c9c;
+    }
+    .btn.red-btn:hover { background: rgba(255, 59, 59, 0.28); }
+    .btn.blk-btn {
+      background: rgba(148, 163, 184, 0.14);
+      border-color: rgba(203, 213, 225, 0.45);
+      color: #e2e8f0;
+    }
+    .btn.blk-btn:hover { background: rgba(148, 163, 184, 0.24); }
+    .btn:disabled { opacity: 0.5; cursor: wait; }
+
+    /* MAIN SPLIT: 3D STAGE + RIGHT PROBE GUIDE SIDEBAR */
+    .workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      width: 100%;
+      overflow: hidden;
+    }
+    .stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      background: radial-gradient(circle at 50% 45%, #161d29 0%, #0d1117 78%);
+      overflow: hidden;
+    }
+    #viewer-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    /* Floating 3D-tracked callout pins */
+    #callout-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+    .callout {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      border: 1.5px solid;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(6px);
+      will-change: left, top;
+    }
+    .callout .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex: 0 0 8px;
+    }
+    .callout.red {
+      background: rgba(34, 12, 16, 0.90);
+      border-color: #ff4242;
+      color: #ffd4d4;
+    }
+    .callout.red .dot { background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b; }
+    .callout.black {
+      background: rgba(15, 20, 28, 0.92);
+      border-color: #cbd5e1;
+      color: #f1f5f9;
+    }
+    .callout.black .dot { background: #1e293b; border: 2px solid #e2e8f0; }
+    .callout.part {
+      background: rgba(10, 32, 34, 0.90);
+      border-color: #00d4cb;
+      color: #a7fffb;
+    }
+    .callout.part .dot { background: #00d4cb; box-shadow: 0 0 8px #00d4cb; }
+    .callout.warn {
+      background: rgba(36, 25, 8, 0.90);
+      border-color: #f59e0b;
+      color: #fde68a;
+    }
+    .callout.warn .dot { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+
+    /* Active Probe Legend Banner at Top-Left of 3D Stage */
+    .stage-hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 420px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(16, 22, 30, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      backdrop-filter: blur(8px);
+      display: none;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+    .hud-pill.active { display: block; }
+    .hud-title {
+      font-weight: 700;
+      font-size: 12.5px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hud-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      margin-top: 3px;
+    }
+    .swatch {
+      width: 10px; height: 10px;
+      border-radius: 3px;
+      flex: 0 0 10px;
+    }
+    .swatch.red { background: #ff3b3b; box-shadow: 0 0 6px #ff3b3b; }
+    .swatch.blk { background: #1e293b; border: 1.5px solid #e2e8f0; }
+    .swatch.teal { background: #00d4cb; box-shadow: 0 0 6px #00d4cb; }
+
+    /* Live Interactive Doyle DM500 Multimeter Widget (right side of 3D stage, below View Cube) */
+    .dm500-dock {
+      position: absolute;
+      right: 14px;
+      top: 112px;
+      bottom: 48px;
+      width: 232px;
+      z-index: 14;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .dm500-dock.hidden {
+      opacity: 0;
+      transform: translateX(18px);
+    }
+    .dm500-card {
+      pointer-events: auto;
+      width: 100%;
+      max-height: 100%;
+      background: rgba(14, 19, 27, 0.90);
+      border: 1px solid #303b4d;
+      border-radius: 14px;
+      padding: 8px 9px 9px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .dm500-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+      padding: 0 2px;
+    }
+    .dm500-batt {
+      width: 100%;
+      text-align: center;
+      padding: 5px 7px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.35px;
+      border: 1.5px solid;
+    }
+    .dm500-batt.off {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.6);
+      color: #86efac;
+    }
+    .dm500-batt.live {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(239, 68, 68, 0.78);
+      color: #fecaca;
+      animation: dmPulseLive 1.4s ease-in-out infinite;
+    }
+    .dm500-svg-wrap {
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dm500-svg-wrap svg {
+      width: 100%;
+      height: auto;
+      max-height: 100%;
+      display: block;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55));
+    }
+    .dm500-dial-knob {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-box: view-box;
+      transform-origin: 110px 266px;
+    }
+    .dm500-pulse {
+      animation: dmPulseRing 1.3s ease-in-out infinite;
+    }
+    .dm500-foot {
+      font-size: 10.5px;
+      line-height: 1.3;
+      color: #93c5fd;
+      background: rgba(15, 23, 36, 0.9);
+      border: 1px solid #263347;
+      border-radius: 6px;
+      padding: 5px 7px;
+      text-align: center;
+    }
+    .dm500-foot strong { color: #fff; }
+    @keyframes dmPulseRing {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    @keyframes dmPulseLive {
+      0%, 100% { box-shadow: 0 0 0 rgba(239, 68, 68, 0.0); }
+      50% { box-shadow: 0 0 12px rgba(239, 68, 68, 0.45); }
+    }
+
+    /* RIGHT SIDEBAR */
+    .sidebar {
+      width: 372px;
+      flex: 0 0 372px;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      transition: width 0.16s ease, flex-basis 0.16s ease;
+    }
+    .sidebar.collapsed {
+      width: 0;
+      flex-basis: 0;
+      border-left: none;
+      overflow: hidden;
+    }
+    .side-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: #12171f;
+      flex: 0 0 auto;
+    }
+    .side-tab {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .side-tab:hover { color: var(--text); }
+    .side-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: rgba(0, 184, 177, 0.06);
+    }
+    .side-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .side-body::-webkit-scrollbar { width: 6px; }
+    .side-body::-webkit-scrollbar-thumb { background: #2c3748; border-radius: 99px; }
+
+    /* Test Step Cards */
+    .step-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .test-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .test-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .test-item:hover { background: var(--panel-3); border-color: #3d4c63; }
+    .test-item.active {
+      background: rgba(0, 184, 177, 0.12);
+      border-color: var(--accent);
+    }
+    .ti-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .ti-id {
+      font-weight: 700;
+      font-size: 12px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1.5px 6px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+    }
+    .pill.crit { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+    .pill.high { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
+    .pill.med  { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4); }
+    .pill.ok   { background: var(--green-soft); color: #86efac; border: 1px solid rgba(34,197,94,0.45); }
+    .pill.bot  { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.45); }
+    .ti-sub {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    /* Active Test Detail Card */
+    .detail-card {
+      background: #121720;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .safety-banner {
+      padding: 6px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .safety-banner.safe {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+    .safety-banner.live {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+    }
+    .meter-card {
+      background: #171e2b;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 8px 9px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .meter-sym {
+      width: 48px;
+      height: 48px;
+      flex: 0 0 48px;
+      border-radius: 8px;
+      background: #0b1018;
+      border: 2px solid var(--accent);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      line-height: 1;
+      color: #84fff9;
+      box-shadow: inset 0 0 10px rgba(0, 184, 177, 0.18);
+    }
+    .meter-sym.live {
+      border-color: #f59e0b;
+      color: #fde68a;
+      box-shadow: inset 0 0 10px rgba(245, 158, 11, 0.22);
+    }
+    .meter-sym small {
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      margin-top: 3px;
+      color: var(--muted);
+    }
+    .meter-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 11.5px;
+      line-height: 1.3;
+    }
+    .meter-mode-title { font-weight: 700; color: #fff; font-size: 12px; }
+    .meter-dial { color: #93c5fd; font-size: 11px; }
+    .meter-jacks { color: var(--muted); font-size: 10.5px; }
+    .meter-jacks .jr { color: #ff7b7b; font-weight: 700; }
+    .meter-jacks .jb { color: #e2e8f0; font-weight: 700; }
+    .probe-box {
+      border-radius: 6px;
+      padding: 7px 9px;
+      border: 1px solid;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .probe-box.red {
+      background: rgba(255, 59, 59, 0.09);
+      border-color: rgba(255, 59, 59, 0.45);
+    }
+    .probe-box.black {
+      background: rgba(148, 163, 184, 0.08);
+      border-color: rgba(203, 213, 225, 0.38);
+    }
+    .probe-hdr {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .probe-box.red .probe-hdr { color: #ff7b7b; }
+    .probe-box.black .probe-hdr { color: #e2e8f0; }
+    .probe-loc {
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff;
+    }
+    .info-block {
+      background: var(--panel-2);
+      border-radius: 6px;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      line-height: 1.42;
+      color: #cbd5e1;
+    }
+    .info-block strong { color: #fff; }
+    .info-lbl {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .info-lbl.warn { color: #fbbf24; }
+    .log-row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .inp, select.inp {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+    .inp:focus { border-color: var(--accent); }
+    .inp.grow { flex: 1; min-width: 0; }
+
+    /* Part Search List */
+    .part-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .part-row {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .part-row:hover { background: var(--panel-3); border-color: #3d4c63; }
+    .part-row.active { border-color: var(--accent); background: rgba(0, 184, 177, 0.14); }
+    .part-main { min-width: 0; }
+    .part-id { font-weight: 700; font-size: 12px; color: #fff; }
+    .part-meta { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 215px; }
+    .part-actions { display: flex; gap: 4px; flex: 0 0 auto; }
+    .mini-btn {
+      padding: 3px 6px;
+      font-size: 10.5px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .mini-btn.r { border-color: rgba(255,59,59,0.55); color: #ff8080; }
+    .mini-btn.r:hover { background: rgba(255,59,59,0.22); }
+    .mini-btn.b { border-color: rgba(203,213,225,0.45); color: #e2e8f0; }
+    .mini-btn.b:hover { background: rgba(203,213,225,0.18); }
+
+    /* STATUS BAR */
+    .statusbar {
+      height: 26px;
+      flex: 0 0 26px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      font-size: 11px;
+      color: var(--muted);
+      gap: 12px;
+    }
+    .status-left { display: flex; align-items: center; gap: 9px; }
+    .led {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+    }
+    .toast {
+      position: fixed;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: #1c2432;
+      color: var(--text);
+      border: 1px solid rgba(0, 184, 177, 0.5);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+  <script>
+    window.process = window.process || { env: { NODE_ENV: "production" } };
+    window.global = window.global || window;
+  </script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-title">Shark UR2360EE — 3D Probe Guide</span>
+        <span class="badge" id="model-meta">246.6 &times; 115.3 mm &middot; 874 Parts</span>
+      </div>
+      <div class="controls">
+        <button class="btn" id="btn-iso" title="Reset isometric 3D view">Iso</button>
+        <button class="btn" id="btn-top" title="Look straight down at Top side">Top</button>
+        <button class="btn" id="btn-bot" title="Flip under board to inspect Bottom side">Bottom</button>
+        <button class="btn" id="btn-left" title="Zoom into Left IR Fault Zone">Left IR</button>
+        <button class="btn" id="btn-right" title="Zoom into Right IR Reference Zone">Right IR</button>
+        <span class="sep"></span>
+        <button class="btn on" id="btn-botlight" title="Toggle underside illumination">Underside Light</button>
+        <button class="btn on" id="btn-labels" title="Toggle floating 3D probe labels">Labels</button>
+        <button class="btn on" id="btn-meter-vis" title="Show/hide visual Doyle DM500 multimeter">DM500 Meter</button>
+        <button class="btn" id="btn-clear-probes" title="Hide 3D probes and highlights">Clear Probes</button>
+        <span class="sep"></span>
+        <button class="btn primary" id="btn-rebuild" title="Regenerate 3D GLB from your latest 2D edits">Rebuild 3D</button>
+        <a class="btn" href="/assets/shark_board_3d.glb" download="Shark_UR2360EE_3D.glb">Download .glb</a>
+        <a class="btn" href="/">2D Board</a>
+        <button class="btn on" id="btn-toggle-panel" title="Show/hide Probe Guide sidebar">Probe Panel</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <main class="stage">
+        <div id="viewer-host"></div>
+        <div id="callout-layer"></div>
+        <div class="stage-hud">
+          <div class="hud-pill" id="hud-active">
+            <div class="hud-title">
+              <span id="hud-name">Active Probe Placement</span>
+              <span class="pill crit" id="hud-meter">Continuity</span>
+            </div>
+            <div class="hud-row" id="hud-setup-row" style="padding:3px 0 4px;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:4px;font-weight:600">
+              <span id="hud-battery" class="pill ok">BATTERY UNPLUGGED</span>
+              <span id="hud-dial" style="color:#93c5fd;font-size:11px">Dial: •))) Continuity</span>
+            </div>
+            <div class="hud-row"><span class="swatch red"></span><span id="hud-red">RED (+): —</span></div>
+            <div class="hud-row"><span class="swatch blk"></span><span id="hud-blk">BLACK (&minus;): —</span></div>
+            <div class="hud-row"><span class="swatch teal"></span><span id="hud-parts">Highlighted: —</span></div>
+          </div>
+        </div>
+
+        <!-- Visual Doyle DM500 Multimeter Overlay (exact yellow-box placement!) -->
+        <div class="dm500-dock" id="dm500-dock">
+          <div class="dm500-card">
+            <div class="dm500-hdr">
+              <span>DOYLE DM500 SETUP</span>
+              <span class="pill ok" id="dm-step-pill">T1</span>
+            </div>
+            <div class="dm500-batt off" id="dm-batt-banner">✓ BATTERY UNPLUGGED</div>
+            <div class="dm500-svg-wrap">
+              <svg viewBox="0 0 220 426" xmlns="http://www.w3.org/2000/svg" aria-label="Doyle DM500 Multimeter">
+                <defs>
+                  <linearGradient id="dmRedBody" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#dc2626"/>
+                    <stop offset="55%" stop-color="#b91c1c"/>
+                    <stop offset="100%" stop-color="#8c1515"/>
+                  </linearGradient>
+                  <linearGradient id="dmRubber" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#222730"/>
+                    <stop offset="50%" stop-color="#303742"/>
+                    <stop offset="100%" stop-color="#1d222a"/>
+                  </linearGradient>
+                  <linearGradient id="dmLcd" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#9fb09e"/>
+                    <stop offset="100%" stop-color="#8b9c89"/>
+                  </linearGradient>
+                  <linearGradient id="dmKnob" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#3a414d"/>
+                    <stop offset="100%" stop-color="#171b22"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- Outer Black Rubber Holster -->
+                <rect x="6" y="4" width="208" height="418" rx="30" fill="url(#dmRubber)" stroke="#475569" stroke-width="1.4"/>
+                <!-- Inner Red Doyle Body -->
+                <rect x="19" y="13" width="182" height="400" rx="22" fill="url(#dmRedBody)"/>
+
+                <!-- Upper Black Faceplate (Logo + LCD) -->
+                <path d="M36 22 H184 L191 34 V148 H29 V34 Z" fill="#181c22" stroke="#334155" stroke-width="1"/>
+                <text x="52" y="44" fill="#f8fafc" font-size="16" font-weight="900" letter-spacing="1.2" font-family="sans-serif">DOYLE</text>
+                <text x="115" y="44" fill="#94a3b8" font-size="6" font-weight="700">TM</text>
+                <text x="140" y="44" fill="#e2e8f0" font-size="11.5" font-weight="800" font-family="sans-serif">DM500</text>
+
+                <!-- Live LCD Screen -->
+                <rect x="42" y="54" width="136" height="76" rx="5" fill="url(#dmLcd)" stroke="#0f172a" stroke-width="2.5"/>
+                <text id="dm-lcd-top" x="48" y="68" fill="#1a241b" font-size="9.5" font-weight="800" font-family="monospace">AUTO   •)))</text>
+                <text id="dm-lcd-main" x="171" y="106" text-anchor="end" fill="#111a12" font-size="27" font-weight="900" font-family="monospace">0.3 Ω</text>
+                <text id="dm-lcd-sub" x="48" y="123" fill="#233325" font-size="8.5" font-weight="700" font-family="monospace">EXPECTED: &lt;1.0 Ω BEEP</text>
+                <text x="110" y="142" text-anchor="middle" fill="#94a3b8" font-size="6.8" font-weight="700" letter-spacing="0.5">AUTO POWER OFF</text>
+
+                <!-- 4 Control Buttons (MODE/REL, RANGE, MAX/MIN, HOLD) -->
+                <g id="dm-btn-mode-glow" class="dm500-pulse">
+                  <rect x="27" y="153" width="42" height="24" rx="5" fill="none" stroke="#fde047" stroke-width="2.6"/>
+                </g>
+                <rect x="30" y="156" width="36" height="18" rx="4" fill="#1f242c" stroke="#64748b" stroke-width="1"/>
+                <text x="48" y="164" text-anchor="middle" fill="#f8fafc" font-size="6.6" font-weight="800">MODE</text>
+                <text x="48" y="171.5" text-anchor="middle" fill="#cbd5e1" font-size="6.2" font-weight="700">REL</text>
+
+                <rect x="72" y="156" width="35" height="18" rx="4" fill="#1f242c" stroke="#475569" stroke-width="1"/>
+                <text x="89.5" y="167.5" text-anchor="middle" fill="#cbd5e1" font-size="6.8" font-weight="700">RANGE</text>
+
+                <rect x="113" y="156" width="35" height="18" rx="4" fill="#1f242c" stroke="#475569" stroke-width="1"/>
+                <text x="130.5" y="164" text-anchor="middle" fill="#cbd5e1" font-size="6.4" font-weight="700">MAX</text>
+                <text x="130.5" y="171.5" text-anchor="middle" fill="#cbd5e1" font-size="6.4" font-weight="700">MIN</text>
+
+                <rect x="154" y="156" width="36" height="18" rx="4" fill="#1f242c" stroke="#475569" stroke-width="1"/>
+                <text x="172" y="167.5" text-anchor="middle" fill="#cbd5e1" font-size="6.6" font-weight="700">HOLD 💡</text>
+
+                <!-- Lower Black Faceplate (Dial + Jacks) -->
+                <rect x="29" y="180" width="162" height="222" rx="12" fill="#171b22" stroke="#334155" stroke-width="1"/>
+                <text x="110" y="191" text-anchor="middle" fill="#94a3b8" font-size="6.5" font-weight="600">True RMS Autoranging Digital</text>
+
+                <!-- Exact Doyle DM500 Dial Markings around center (110, 266) -->
+                <g font-family="sans-serif" font-weight="800" text-anchor="middle">
+                  <text id="dm-lbl-off"  x="110" y="205" fill="#e2e8f0" font-size="9.5">OFF</text>
+                  <text id="dm-lbl-v"    x="133" y="209" fill="#e2e8f0" font-size="9">V⎓~</text>
+                  <text id="dm-lbl-hz"   x="154" y="220" fill="#94a3b8" font-size="8">Hz%</text>
+                  <g id="dm-lbl-ohm-grp">
+                    <text id="dm-lbl-ohm1" x="171" y="236" fill="#e2e8f0" font-size="8.2">Ω ▶| •)))</text>
+                    <text id="dm-lbl-ohm2" x="171" y="245" fill="#cbd5e1" font-size="6.8">CAP</text>
+                  </g>
+                  <text x="176" y="266" fill="#64748b" font-size="6.2">TEMP</text>
+                  <text x="176" y="274" fill="#64748b" font-size="6.2">°C °F</text>
+                  <text x="174" y="294" fill="#64748b" font-size="6.2">NCV</text>
+                  <text x="174" y="301" fill="#64748b" font-size="6.0">LIVE</text>
+
+                  <text x="86"  y="209" fill="#94a3b8" font-size="8.2">10A</text>
+                  <text x="65"  y="220" fill="#94a3b8" font-size="8.2">mA</text>
+                  <text x="48"  y="237" fill="#94a3b8" font-size="8.2">µA</text>
+                  <text x="43"  y="264" fill="#64748b" font-size="6.2">1.5V</text>
+                  <text x="43"  y="272" fill="#64748b" font-size="5.6">BATT</text>
+                  <text x="44"  y="293" fill="#64748b" font-size="6.2">9V</text>
+                  <text x="44"  y="300" fill="#64748b" font-size="5.6">BATT</text>
+                </g>
+
+                <!-- Glowing Highlight Target Marker on Active Dial Position -->
+                <circle id="dm-dial-glow" cx="164" cy="238" r="14" fill="rgba(0, 212, 203, 0.22)" stroke="#00e5dc" stroke-width="2" class="dm500-pulse"/>
+
+                <!-- Red Recessed Dial Well -->
+                <circle cx="110" cy="266" r="46" fill="#c92424" stroke="#7f1d1d" stroke-width="2.5"/>
+                <circle cx="110" cy="266" r="40" fill="#dc2626" stroke="#991b1b" stroke-width="1"/>
+
+                <!-- Animated Rotating Center Selector Knob -->
+                <g id="dm-knob" class="dm500-dial-knob" style="transform: rotate(62deg)">
+                  <rect x="97" y="227" width="26" height="78" rx="9" fill="url(#dmKnob)" stroke="#475569" stroke-width="1.2"/>
+                  <!-- Red Pointer Tip at top of knob (12 o'clock = 0 deg) -->
+                  <polygon points="110,224 104,237 116,237" fill="#ef4444" stroke="#fecaca" stroke-width="0.9"/>
+                  <rect x="108.3" y="236" width="3.4" height="12" rx="1.5" fill="#f87171"/>
+                </g>
+
+                <!-- Bottom 3 Input Jacks (10A left, COM center-low, VΩmA right) -->
+                <text x="53"  y="347" text-anchor="middle" fill="#94a3b8" font-size="8.2" font-weight="800">10A</text>
+                <text x="110" y="346" text-anchor="middle" fill="#94a3b8" font-size="6.2" font-weight="700">CAT III 600V</text>
+                <text x="110" y="361" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="900">COM</text>
+                <text x="167" y="337" text-anchor="middle" fill="#e2e8f0" font-size="6.8" font-weight="800">▶| •)))</text>
+                <text x="167" y="345" text-anchor="middle" fill="#f8fafc" font-size="6.8" font-weight="800">V mA µA Ω</text>
+                <text x="167" y="352" text-anchor="middle" fill="#cbd5e1" font-size="5.6" font-weight="700">CAP Hz%</text>
+
+                <!-- Left Jack: 10A (unused — dim) -->
+                <circle cx="53" cy="370" r="14" fill="#7f1d1d" stroke="#475569" stroke-width="1.2" opacity="0.55"/>
+                <circle cx="53" cy="370" r="7.5" fill="#090d12" stroke="#475569" stroke-width="1" opacity="0.55"/>
+
+                <!-- Center Jack: COM (BLACK LEAD PLUGGED IN!) -->
+                <circle cx="110" cy="380" r="16" fill="none" stroke="#e2e8f0" stroke-width="2.2" class="dm500-pulse"/>
+                <circle cx="110" cy="380" r="13.5" fill="#1e293b" stroke="#cbd5e1" stroke-width="2"/>
+                <circle cx="110" cy="380" r="7" fill="#020617" stroke="#e2e8f0" stroke-width="1.4"/>
+                <text x="110" y="407" text-anchor="middle" fill="#e2e8f0" font-size="7.5" font-weight="900">BLACK (−)</text>
+
+                <!-- Right Jack: V Ω mA (RED LEAD PLUGGED IN!) -->
+                <circle cx="167" cy="370" r="16" fill="none" stroke="#ff4242" stroke-width="2.4" class="dm500-pulse"/>
+                <circle cx="167" cy="370" r="13.5" fill="#dc2626" stroke="#fca5a5" stroke-width="2"/>
+                <circle cx="167" cy="370" r="7" fill="#450a0a" stroke="#fecaca" stroke-width="1.4"/>
+                <text x="167" y="397" text-anchor="middle" fill="#ff8080" font-size="7.5" font-weight="900">RED (+)</text>
+              </svg>
+            </div>
+            <div class="dm500-foot" id="dm-foot-note">
+              Turn dial to <strong>Ω / ▶| / •)))</strong> &middot; Press <strong>MODE/REL</strong> until <strong>•)))</strong> shows
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <aside class="sidebar" id="sidebar">
+        <div class="side-tabs">
+          <button class="side-tab active" data-tab="probes">Bench Probe Guide</button>
+          <button class="side-tab" data-tab="parts">Highlight Part (874)</button>
+        </div>
+        <div class="side-body" id="side-body"></div>
+      </aside>
+    </div>
+
+    <footer class="statusbar">
+      <div class="status-left">
+        <span class="led" id="status-led"></span>
+        <span id="status-text">Initializing Babylon 9.5 3D Viewer...</span>
+      </div>
+      <div>Left-drag: Orbit &middot; Right-drag: Pan &middot; Scroll: Zoom &middot; Click any test on the right to place 3D RED/BLACK probes</div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    const host = document.getElementById("viewer-host");
+    const calloutLayer = document.getElementById("callout-layer");
+    const sideBody = document.getElementById("side-body");
+    const sidebar = document.getElementById("sidebar");
+    const statusText = document.getElementById("status-text");
+    const statusLed = document.getElementById("status-led");
+    const toastEl = document.getElementById("toast");
+
+    const hudActive = document.getElementById("hud-active");
+    const hudName = document.getElementById("hud-name");
+    const hudMeter = document.getElementById("hud-meter");
+    const hudBattery = document.getElementById("hud-battery");
+    const hudDial = document.getElementById("hud-dial");
+    const hudRed = document.getElementById("hud-red");
+    const hudBlk = document.getElementById("hud-blk");
+    const hudParts = document.getElementById("hud-parts");
+
+    // Visual Doyle DM500 Widget DOM handles
+    const dmDock = document.getElementById("dm500-dock");
+    const dmStepPill = document.getElementById("dm-step-pill");
+    const dmBattBanner = document.getElementById("dm-batt-banner");
+    const dmKnob = document.getElementById("dm-knob");
+    const dmDialGlow = document.getElementById("dm-dial-glow");
+    const dmModeGlow = document.getElementById("dm-btn-mode-glow");
+    const dmLcdTop = document.getElementById("dm-lcd-top");
+    const dmLcdMain = document.getElementById("dm-lcd-main");
+    const dmLcdSub = document.getElementById("dm-lcd-sub");
+    const dmFootNote = document.getElementById("dm-foot-note");
+
+    function updateDM500Widget(step) {
+      if (!dmKnob) return;
+      if (!step) {
+        dmStepPill.textContent = "OFF";
+        dmStepPill.className = "pill med";
+        dmBattBanner.textContent = "✓ SELECT A TEST STEP";
+        dmBattBanner.className = "dm500-batt off";
+        dmKnob.style.transform = "rotate(0deg)";
+        dmDialGlow.setAttribute("cx", "110");
+        dmDialGlow.setAttribute("cy", "202");
+        dmDialGlow.setAttribute("stroke", "#94a3b8");
+        dmDialGlow.setAttribute("fill", "rgba(148,163,184,0.18)");
+        dmModeGlow.style.display = "none";
+        dmLcdTop.textContent = "OFF";
+        dmLcdMain.textContent = "---";
+        dmLcdSub.textContent = "PICK TEST T1–T7 ON RIGHT";
+        dmFootNote.innerHTML = "Click any test step on the right to set your <strong>Doyle DM500</strong>";
+        return;
+      }
+
+      dmStepPill.textContent = step.id;
+      dmStepPill.className = "pill " + (step.live ? "crit" : "ok");
+      dmBattBanner.textContent = step.live
+        ? "⚡ BATTERY PLUGGED IN (LIVE!)"
+        : (step.id === "T4" ? "✓ BATT & HARNESS UNPLUGGED" : "✓ BATTERY UNPLUGGED (OFF)");
+      dmBattBanner.className = "dm500-batt " + (step.live ? "live" : "off");
+
+      // Exact rotary knob angle matching the real Doyle DM500 photo!
+      // OFF = 0 deg, V⎓~ = +22 deg, Ω/▶|/•)))/CAP = +62 deg
+      const isVolts = step.dial_symbol === "V⎓";
+      const deg = isVolts ? 22 : 62;
+      dmKnob.style.transform = `rotate(${deg}deg)`;
+      dmDialGlow.setAttribute("cx", isVolts ? "133" : "167");
+      dmDialGlow.setAttribute("cy", isVolts ? "206" : "238");
+      dmDialGlow.setAttribute("stroke", isVolts ? "#fbbf24" : "#00e5dc");
+      dmDialGlow.setAttribute("fill", isVolts ? "rgba(251,191,36,0.24)" : "rgba(0,229,220,0.22)");
+
+      // Pulse MODE/REL button whenever the user needs to press it on the real DM500
+      const needsModePress = (step.dial_symbol === "•)))" || step.dial_symbol === "▶|" || step.dial_symbol === "V⎓");
+      dmModeGlow.style.display = needsModePress ? "block" : "none";
+
+      // Live simulated LCD display
+      if (step.dial_symbol === "•)))") {
+        dmLcdTop.textContent = "AUTO    •)))  🔊";
+        dmLcdMain.textContent = "0.3 Ω";
+        dmLcdSub.textContent = "GOOD: <1.0 Ω (BEEP)";
+        dmFootNote.innerHTML = "Dial → <strong>Ω ▶| •)))</strong> &middot; Press <strong>MODE/REL</strong> until <strong>•)))</strong> shows";
+      } else if (step.dial_symbol === "▶|") {
+        dmLcdTop.textContent = "DIODE    ▶|";
+        dmLcdMain.textContent = "1.20 V";
+        dmLcdSub.textContent = "GOOD: 1.05–1.35V (OL REV)";
+        dmFootNote.innerHTML = "Dial → <strong>Ω ▶| •)))</strong> &middot; Press <strong>MODE/REL</strong> until <strong>▶|</strong> shows";
+      } else if (step.dial_symbol === "Ω") {
+        dmLcdTop.textContent = "AUTO      Ω";
+        dmLcdMain.textContent = step.id === "T5" ? "3.75 Ω" : "10.2 Ω";
+        dmLcdSub.textContent = step.id === "T5" ? "GOOD: ~3.75–4.2 Ω" : "MATCH RIGHT SIDE Ω";
+        dmFootNote.innerHTML = "Dial → <strong>Ω ▶| •)))</strong> &middot; Default mode shows <strong>Ω</strong>";
+      } else {
+        dmLcdTop.textContent = "DC  AUTO   V⎓";
+        dmLcdMain.textContent = "12.20 V";
+        dmLcdSub.textContent = "STEPS ~16.2→12.2V (LIVE)";
+        dmFootNote.innerHTML = "Dial → <strong>V⎓~</strong> &middot; Press <strong>MODE/REL</strong> for <strong>DC (⎓)</strong> only!";
+      }
+    }
+
+    // Must match build_3d_glb.py constants!
+    const MM_PER_PX = 0.125;
+    const M_PER_MM = 0.001;
+    const S = MM_PER_PX * M_PER_MM;
+    const Z_TOP = 0.8 * M_PER_MM;
+    const Z_BOT = -0.8 * M_PER_MM;
+    let W_PX = 2020;
+    let H_PX = 950;
+
+    let viewer = null;
+    let BABYLON = null;
+    let scene = null;
+    let overlayRoot = null;
+    let BOARD = null;
+    let LOG = { tests: {}, components: {} };
+    let COMPS_BY_ID = {};
+
+    let activeTab = "probes";
+    let activeStepId = null;
+    let showingRightTwin = false;
+    let selectedPartId = null;
+    let partSearchQuery = "";
+    let customRed = null;
+    let customBlack = null;
+    let botLightOn = true;
+    let showLabels = true;
+
+    // Live 3D overlay objects & callouts
+    let overlayMeshes = [];
+    let overlayMats = [];
+    let pulseMeshes = [];
+    let activeCallouts = []; // [{ localPos: Vector3, cls, text }]
+    let animTime = 0;
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    function pxToBoardLocal(px, py, z_m) {
+      return new BABYLON.Vector3((px - 0.5 * W_PX) * S, (0.5 * H_PX - py) * S, z_m);
+    }
+
+    function compPinPx(compId, pinNum) {
+      const c = COMPS_BY_ID[compId];
+      if (!c) return { x: 0, y: 0, side: "top" };
+      const pins = Array.isArray(c.pins) ? c.pins.length : (c.pin_count || 4);
+      const frac = c.pin1_side === "right"
+        ? (0.5 - (pinNum - 0.5) / pins)
+        : ((pinNum - 0.5) / pins - 0.5);
+      const lx = frac * (c.w * 0.78);
+      // Pin solder row offset slightly toward exposed pin edge
+      const ly = 0;
+      const rad = (c.rot || 0) * Math.PI / 180;
+      const ca = Math.cos(rad), sa = Math.sin(rad);
+      return {
+        x: c.x + lx * ca - ly * sa,
+        y: c.y + lx * sa + ly * ca,
+        side: c.side || "top",
+      };
+    }
+
+    function compCenterPx(compId, dx = 0, dy = 0) {
+      const c = COMPS_BY_ID[compId];
+      if (!c) return { x: 0, y: 0, side: "top" };
+      return { x: c.x + dx, y: c.y + dy, side: c.side || "top" };
+    }
+
+    function compHeightM(c) {
+      if (!c || c.dnp) return 0.12 * M_PER_MM;
+      const cat = c.cat || "resistor";
+      const maxMm = Math.max(c.w || 10, c.h || 10) * MM_PER_PX;
+      const minMm = Math.min(c.w || 10, c.h || 10) * MM_PER_PX;
+      if (cat === "testpoint") return 0.14 * M_PER_MM;
+      if (cat === "module") return 4.2 * M_PER_MM;
+      if (cat === "connector") return (c.id === "J2802" ? 0.25 : (c.id === "J_BATT" ? 6.1 : 4.5)) * M_PER_MM;
+      if (cat === "capacitor" && minMm >= 4.2) return (minMm >= 6.0 ? 6.2 : 5.3) * M_PER_MM;
+      if (cat === "inductor" && maxMm >= 5.0) return 4.0 * M_PER_MM;
+      if (cat === "switch") return (c.side === "bottom" ? 6.5 : 3.0) * M_PER_MM;
+      if (cat === "led") return (c.side === "bottom" ? 5.2 : 1.5) * M_PER_MM;
+      if (cat === "ic") return (maxMm > 10 ? 1.8 : 1.3) * M_PER_MM;
+      if (cat === "transistor") return (maxMm >= 5.5 ? 2.3 : (maxMm >= 3.8 ? 1.6 : 1.1)) * M_PER_MM;
+      if (cat === "diode") return (maxMm >= 5.5 ? 2.2 : 1.4) * M_PER_MM;
+      return 0.9 * M_PER_MM;
+    }
+
+    // Guided bench probe steps (combining Top connector checks + Bottom corroded test-pad checks + Right-side known-good twins!)
+    function buildProbeSteps() {
+      const JACKS = "RED → V mA µA Ω (right) · BLACK → COM (center)";
+      return [
+        {
+          id: "T1",
+          short: "T1 · Hop 4: Q2702 Tab ↔ J2703 Pin 3",
+          title: "Test 1: Left Sink Collector Link (J2703 Pin 3 ↔ Q2702 Tab)",
+          priority: "CRITICAL",
+          side: "top",
+          safety: "BATTERY UNPLUGGED (POWER OFF)",
+          battery_note: "Unplug battery before touching probes. Board must be completely unpowered.",
+          live: false,
+          meter: "Continuity Beep (•)))",
+          dial_symbol: "•)))",
+          dial_short: "BEEP",
+          dial_setting: "Dial → Ω ▶| •))) CAP (2 o'clock) · Press MODE/REL until •))) shows on LCD",
+          jacks: JACKS,
+          red: () => ({ ...compCenterPx("Q2702", -8, 0), zOffMm: 1.5, comp: "Q2702", label: "Q2702 Collector Tab (left wide metal tab)" }),
+          black: () => ({ ...compPinPx("J2703", 3), zOffMm: 4.3, comp: "J2703", label: "J2703 Pin 3 (3rd pin from top-left arrow)" }),
+          highlights: ["Q2702", "J2703"],
+          why: "Q2702 is the low-side 173 mA constant-current sink that completes the ground return for ALL 3 Left IR LEDs in series. Note the mirrored connector order: Q2702 sits under J2703 (so J2703 Pin 3 feeds Q2702 Tab on a wide top-layer copper pour), whereas on the Right side Q2705 sits under J2702 (so J2702 Pin 3 feeds Q2705 Tab).",
+          expected: "< 1.0 Ω (immediate continuity beep)",
+          fault: "If OL or > 5 Ω: the top-layer collector link between J2703 Pin 3 and Q2702 Tab is broken. One thin jumper wire from J2703 Pin 3 to Q2702 Tab restores it.",
+          rightTwin: {
+            label: "Right Twin (GOOD REF): Q2705 Tab ↔ J2702 Pin 3",
+            red: () => ({ ...compCenterPx("Q2705", 0, -10), zOffMm: 1.5, comp: "Q2705", label: "Q2705 Collector Tab (top wide tab)" }),
+            black: () => ({ ...compPinPx("J2702", 3), zOffMm: 4.3, comp: "J2702", label: "J2702 Pin 3 (3rd from right arrow)" }),
+            highlights: ["Q2705", "J2702"],
+          }
+        },
+        {
+          id: "T2",
+          short: "T2 · Hop 2: J2704 Pin 3 ↔ J2703 Pin 8",
+          title: "Test 2: Left Series Jumper 1 (J2704 Pin 3 ↔ J2703 Pin 8)",
+          priority: "CRITICAL",
+          side: "top",
+          safety: "BATTERY UNPLUGGED (POWER OFF)",
+          battery_note: "Unplug battery (and cliff/wall harnesses unplugged makes pins easier to reach).",
+          live: false,
+          meter: "Continuity Beep (•)))",
+          dial_symbol: "•)))",
+          dial_short: "BEEP",
+          dial_setting: "Dial → Ω ▶| •))) CAP (2 o'clock) · Press MODE/REL until •))) shows on LCD",
+          jacks: JACKS,
+          red: () => ({ ...compPinPx("J2704", 3), zOffMm: 4.3, comp: "J2704", label: "J2704 Pin 3 (3rd pin from arrow)" }),
+          black: () => ({ ...compPinPx("J2703", 8), zOffMm: 4.3, comp: "J2703", label: "J2703 Pin 8 (far bottom-right pin)" }),
+          highlights: ["J2704", "J2703", "TP2734", "TP2513", "TP2731"],
+          why: "Carries LED current out of the Front-Left Cliff IR LED (J2704-3) into the Left Wall IR LED anode (J2703-8) via underside pads TP2734, TP2513, and TP2731 — prime liquid/corrosion zone! (In the reference case study, the via barrel directly under J2703 Pin 8 corroded open here.)",
+          expected: "< 1.0 Ω (continuity beep)",
+          fault: "If OL or high ohms: run T2-Bot to pinpoint the dead via barrel (check J2704-3 ↔ TP2734 and J2703-8 ↔ TP2731). One top-side 30 AWG jumper wire from J2704 Pin 3 to J2703 Pin 8 bypasses all three corroded pads permanently.",
+          rightTwin: {
+            label: "Right Twin (GOOD REF): J2701 Pin 3 ↔ J2702 Pin 4",
+            red: () => ({ ...compPinPx("J2701", 3), zOffMm: 4.3, comp: "J2701", label: "J2701 Pin 3" }),
+            black: () => ({ ...compPinPx("J2702", 4), zOffMm: 4.3, comp: "J2702", label: "J2702 Pin 4" }),
+            highlights: ["J2701", "J2702"],
+          }
+        },
+        {
+          id: "T2B",
+          short: "T2-Bot · Underside Bridge TP2734 ↔ TP2731 + Via Check",
+          title: "Test 2 (Underside): Corroded Bridge TP2734 ↔ TP2731 & Vias",
+          priority: "CRITICAL",
+          side: "bottom",
+          safety: "BATTERY UNPLUGGED (POWER OFF)",
+          battery_note: "Unplug battery. Flip board upside down to probe underside pads directly (only needed if T2 reads OL).",
+          live: false,
+          meter: "Continuity Beep (•)))",
+          dial_symbol: "•)))",
+          dial_short: "BEEP",
+          dial_setting: "Dial → Ω ▶| •))) CAP (2 o'clock) · Press MODE/REL until •))) shows on LCD",
+          jacks: JACKS,
+          red: () => ({ ...compCenterPx("TP2734"), zOffMm: 0.15, comp: "TP2734", label: "TP2734 (under J2704 Pin 3)" }),
+          black: () => ({ ...compCenterPx("TP2731"), zOffMm: 0.15, comp: "TP2731", label: "TP2731 (under J2703 Pin 8, next to TP2513)" }),
+          highlights: ["TP2734", "TP2513", "TP2731"],
+          why: "Isolates whether a T2 open circuit is the bottom copper track or a plated via barrel going through the PCB. Also check top-to-bottom: J2704 Pin 3 ↔ TP2734 and J2703 Pin 8 ↔ TP2731.",
+          expected: "< 1.0 Ω between TP2734 ↔ TP2731 AND from each pad up to its top pin",
+          fault: "If TP2734 ↔ TP2731 beeps 0 Ω while T2 is OL, one of the plated via barrels (J2704-3 ↔ TP2734 or J2703-8 ↔ TP2731) is corroded open! Bridge top-side J2704 Pin 3 → J2703 Pin 8.",
+        },
+        {
+          id: "T3",
+          short: "T3 · Hop 3: J2703 Pin 7 ↔ J2703 Pin 4",
+          title: "Test 3: Left Series Jumper 2 (J2703 Pin 7 ↔ J2703 Pin 4)",
+          priority: "CRITICAL",
+          side: "top",
+          safety: "BATTERY UNPLUGGED (POWER OFF)",
+          battery_note: "Unplug battery (and sensor plugs unplugged).",
+          live: false,
+          meter: "Continuity Beep (•)))",
+          dial_symbol: "•)))",
+          dial_short: "BEEP",
+          dial_setting: "Dial → Ω ▶| •))) CAP (2 o'clock) · Press MODE/REL until •))) shows on LCD",
+          jacks: JACKS,
+          red: () => ({ ...compPinPx("J2703", 7), zOffMm: 4.3, comp: "J2703", label: "J2703 Pin 7 (2nd from bottom-right)" }),
+          black: () => ({ ...compPinPx("J2703", 4), zOffMm: 4.3, comp: "J2703", label: "J2703 Pin 4 (4th from top-left arrow)" }),
+          highlights: ["J2703", "TP2727", "TP2726"],
+          why: "Connects the Left Wall IR LED cathode (Pin 7) to the Side-Left Cliff IR LED anode (Pin 4) through underside pads TP2727 & TP2726 — right in the center of the blue-white corrosion patch.",
+          expected: "< 1.0 Ω (continuity beep)",
+          fault: "Even if a high-impedance voltmeter saw similar voltages (~4.5 V), a 500 Ω corroded via will starve the 173 mA IR LED string and leave all 3 LEDs completely dark!",
+          rightTwin: {
+            label: "Right Twin (GOOD REF): J2701 Pin 7 ↔ J2701 Pin 4",
+            red: () => ({ ...compPinPx("J2701", 7), zOffMm: 4.3, comp: "J2701", label: "J2701 Pin 7" }),
+            black: () => ({ ...compPinPx("J2701", 4), zOffMm: 4.3, comp: "J2701", label: "J2701 Pin 4" }),
+            highlights: ["J2701"],
+          }
+        },
+        {
+          id: "T4",
+          short: "T4 · Diode-Test Wall IR LED (Unplugged)",
+          title: "Test 4: Diode-Test Left Wall IR PCB LED (PN 1371623)",
+          priority: "HIGH",
+          side: "top",
+          safety: "BATTERY UNPLUGGED · HARNESS UNPLUGGED",
+          battery_note: "Unplug battery AND unplug the Wall IR harness plug — probe the unplugged wire plug itself!",
+          live: false,
+          meter: "Diode Test (▶|)",
+          dial_symbol: "▶|",
+          dial_short: "DIODE",
+          dial_setting: "Dial → Ω ▶| •))) CAP (2 o'clock) · Press MODE/REL until ▶| (Diode) shows on LCD",
+          jacks: JACKS,
+          red: () => ({ ...compPinPx("J2703", 8), zOffMm: 4.8, comp: "J2703", label: "Unplugged Wall PCB Red Wire (mates J2703-8)" }),
+          black: () => ({ ...compPinPx("J2703", 7), zOffMm: 4.8, comp: "J2703", label: "Unplugged Wall PCB Black Wire (mates J2703-7)" }),
+          highlights: ["J2703"],
+          why: "Because ALL THREE Left IR LEDs (Front Cliff + Wall IR + Side Cliff) are wired in SERIES, any single burned-out IR LED shuts off the whole side. IMPORTANT: Probe the UNPLUGGED wire harness plug (NOT the empty motherboard header pins). On the Right side, J2701 has 11 pins — its Wall IR LED is on Pins 8 (White +) & 7 (Green −), NOT Pins 10–11!",
+          expected: "~1.05 V – 1.35 V forward drop (OL when probes swapped)",
+          fault: "If OL in both directions on the unplugged harness plug (while a known-good plug reads > 1.0 V): the Left Wall IR emitter PCB itself is burned open — replace PN 1371623!",
+          rightTwin: {
+            label: "Right Twin (GOOD REF): Unplugged J2701 Pin 8 (White +) → Pin 7 (Green −) or J2702 Red → Black",
+            red: () => ({ ...compPinPx("J2701", 8), zOffMm: 4.8, comp: "J2701", label: "Unplugged Right Wall White Wire (J2701-8, NOT pin 11!)" }),
+            black: () => ({ ...compPinPx("J2701", 7), zOffMm: 4.8, comp: "J2701", label: "Unplugged Right Wall Green Wire (J2701-7, NOT pin 10!)" }),
+            highlights: ["J2701"],
+          }
+        },
+        {
+          id: "T5",
+          short: "T5 · Q2702 Emitter Shunt (3.75 Ω) to GND",
+          title: "Test 5: Q2702 Emitter Ground Return (R2746||R2750 → GND)",
+          priority: "HIGH",
+          side: "top",
+          safety: "BATTERY UNPLUGGED (POWER OFF)",
+          battery_note: "Unplug battery completely before measuring resistance (Ω).",
+          live: false,
+          meter: "Resistance / Ohms (Ω)",
+          dial_symbol: "Ω",
+          dial_short: "OHMS",
+          dial_setting: "Dial → Ω ▶| •))) CAP (2 o'clock) · Default Ω mode (press MODE/REL if needed)",
+          jacks: JACKS,
+          red: () => ({ ...compCenterPx("R2750"), zOffMm: 0.8, comp: "R2750", label: "R2750 / R2746 (7R50||7R50) / Q2702 Emitter" }),
+          black: () => ({ ...compPinPx("J2703", 1), zOffMm: 4.3, comp: "J2703", label: "J2703 Pin 1 (GND) or Bottom TP27 (GND)" }),
+          highlights: ["Q2702", "R2746", "R2750", "TP2750", "TP27"],
+          why: "Q2702 regulates ~173 mA using two parallel 7.5 Ω resistors (R2746 || R2750 = 3.75 Ω) to GND. Verifies the blackened via at TP2750 directly beneath R2746/R2750 hasn't opened Q2702's ground return.",
+          expected: "~3.75 Ω – 4.2 Ω from Q2702 Emitter leg to GND",
+          fault: "If OL or > 10 Ω: the emitter ground via at TP2750 is corroded open, preventing Q2702 from sinking any LED current!",
+          rightTwin: {
+            label: "Right Twin (GOOD REF): R2754||R2755 (3.75 Ω) → J2701 Pin 1 GND",
+            red: () => ({ ...compCenterPx("R2754"), zOffMm: 0.8, comp: "R2754", label: "R2754 / R2755 (7R50||7R50)" }),
+            black: () => ({ ...compPinPx("J2701", 1), zOffMm: 4.3, comp: "J2701", label: "J2701 Pin 1 (GND)" }),
+            highlights: ["Q2705", "R2754", "R2755"],
+          }
+        },
+        {
+          id: "T6",
+          short: "T6 · +VBAT Feed: C2505(+) → J2704 Pin 4",
+          title: "Test 6: +VBAT Supply Path (C2505 → R2735/36 → J2704-4)",
+          priority: "MEDIUM",
+          side: "top",
+          safety: "BATTERY UNPLUGGED (POWER OFF)",
+          battery_note: "Unplug battery completely before measuring resistance (Ω).",
+          live: false,
+          meter: "Resistance / Ohms (Ω)",
+          dial_symbol: "Ω",
+          dial_short: "OHMS",
+          dial_setting: "Dial → Ω ▶| •))) CAP (2 o'clock) · Default Ω mode (press MODE/REL if needed)",
+          jacks: JACKS,
+          red: () => ({ ...compCenterPx("C2505", 0, 22), zOffMm: 1.0, comp: "C2505", label: "C2505 (+) Positive Terminal (100 µF 35V)" }),
+          black: () => ({ ...compPinPx("J2704", 4), zOffMm: 4.3, comp: "J2704", label: "J2704 Pin 4 (Top of Left IR Chain, Red Wire)" }),
+          highlights: ["C2505", "R2735", "R2736", "C2732", "J2704"],
+          why: "Confirms the +16 V feed from C2505 through the 20 Ω pair (R2735||R2736 = 10 Ω) into J2704 Pin 4 has low resistance and won't collapse under 173 mA LED load.",
+          expected: "Low ohms (compare directly with Right twin C2505(+) → J2701 Pin 8)",
+          fault: "If much higher ohms than the Right side: check R2735 / R2736 (20R0) or the trace into J2704 Pin 4.",
+        },
+        {
+          id: "T7",
+          short: "T7 · Powered DC Volts Walk (Live)",
+          title: "Test 7: Powered Ground-Referenced Voltage Walk (Sensors Plugged In)",
+          priority: "CONFIRMATION",
+          side: "top",
+          safety: "BATTERY PLUGGED IN — POWER ON (DC VOLTS ONLY!)",
+          battery_note: "Plug battery AND all cliff/wall sensor harnesses in. NEVER switch dial to Ω/•)))/▶| while powered!",
+          live: true,
+          meter: "DC Volts (V⎓)",
+          dial_symbol: "V⎓",
+          dial_short: "DC V",
+          dial_setting: "Dial → V⎓~ (1 o'clock) · Press MODE/REL to confirm DC (⎓), NOT AC (~)!",
+          jacks: JACKS,
+          red: () => ({ ...compCenterPx("Q2702", -8, 0), zOffMm: 1.5, comp: "Q2702", label: "Walk chain down to Q2702 Tab (compare w/ Q2705 = 12.2V)" }),
+          black: () => ({ ...compPinPx("J2703", 1), zOffMm: 4.3, comp: "J2703", label: "GND Reference: J2703 Pin 1 (Green wire) or Battery (−)" }),
+          highlights: ["J2704", "J2703", "Q2702"],
+          why: "With all sensors plugged in and battery connected, hold BLACK on GND and touch RED down the chain: J2704-4 (~16.2V) → J2704-3 (~14.9V) → J2703-8 (~14.9V) → J2703-7 (~13.6V) → J2703-4 (~13.6V) → J2703-3 (~12.2V) → Q2702 Tab (~12.2V).",
+          expected: "Clean ~1.3 V step across each of the 3 IR LEDs, ending at ~12.2 V on Q2702 Tab",
+          fault: "The EXACT pair of adjacent pins where voltage suddenly cliff-drops from ~14–16 V down to ~0.4 V pinpoints the exact open circuit!",
+          rightTwin: {
+            label: "Right Twin (GOOD REF): Q2705 Tab (~12.2 V) vs J2701 Pin 1 GND",
+            red: () => ({ ...compCenterPx("Q2705", 0, -10), zOffMm: 1.5, comp: "Q2705", label: "Q2705 Tab (~12.2 V powered)" }),
+            black: () => ({ ...compPinPx("J2701", 1), zOffMm: 4.3, comp: "J2701", label: "J2701 Pin 1 (GND)" }),
+            highlights: ["Q2705", "J2701", "J2702"],
+          }
+        },
+        {
+          id: "T8",
+          short: "T8 · Dust Cup Hall Sensor Check (J2301 / Live)",
+          title: "Test 8: Dust Cup Hall Sensor & Magnet Trigger (J2301 / PN 1371624)",
+          priority: "BONUS",
+          side: "top",
+          safety: "BATTERY PLUGGED IN — POWER ON (DC VOLTS ONLY!)",
+          battery_note: "Keep J2301 and battery plugged in. Use DC Volts (V⎓) ONLY. Test before closing the shell if seeing a dust bin error!",
+          live: true,
+          meter: "DC Volts (V⎓)",
+          dial_symbol: "V⎓",
+          dial_short: "DC V",
+          dial_setting: "Dial → V⎓~ (1 o'clock) · Press MODE/REL to confirm DC (⎓), NOT AC (~)!",
+          jacks: JACKS,
+          red: () => ({ ...compCenterPx("J2301", 0, -6), zOffMm: 4.3, comp: "J2301", label: "J2301 Pin 1/2 or Hall PCB VCC & VOUT pads (~5.1 V)" }),
+          black: () => ({ ...compCenterPx("J2301", 0, 8), zOffMm: 4.3, comp: "J2301", label: "J2301 Pin 3 (GND) or Hall PCB GND pad" }),
+          highlights: ["J2301"],
+          why: "False 'Check Dust Bin' errors after repair are commonly caused by J2301 being bumped loose or the Dust Cup Hall PCB (PN 1371624) not sitting flush in its plastic pocket next to the dust bin magnet.",
+          expected: "VCC ≈ 5.1 V steady; VOUT ≈ 5.1 V with no magnet, snapping sharply to ~0.0 V when a magnet (try both poles) touches U1B",
+          fault: "If VOUT switches cleanly with a loose magnet, the electronics are healthy — reseat the Hall PCB in its chassis pocket (check orientation) and verify the dust bin magnet is present!",
+        },
+      ];
+    }
+
+    let PROBE_STEPS = [];
+
+    function clearOverlays() {
+      for (const m of overlayMeshes) {
+        try { m.dispose(); } catch (_) {}
+      }
+      for (const mt of overlayMats) {
+        try { mt.dispose(); } catch (_) {}
+      }
+      overlayMeshes = [];
+      overlayMats = [];
+      pulseMeshes = [];
+      activeCallouts = [];
+      calloutLayer.innerHTML = "";
+      hudActive.classList.remove("active");
+    }
+
+    function makeUnlitMat(name, r, g, b, alpha = 1.0) {
+      const mat = new BABYLON.StandardMaterial(name, scene);
+      mat.emissiveColor = new BABYLON.Color3(r, g, b);
+      mat.diffuseColor = new BABYLON.Color3(r * 0.25, g * 0.25, b * 0.25);
+      mat.specularColor = new BABYLON.Color3(0.2, 0.2, 0.2);
+      mat.alpha = alpha;
+      mat.disableLighting = false;
+      mat.backFaceCulling = false;
+      overlayMats.push(mat);
+      return mat;
+    }
+
+    function makeGlossMat(name, r, g, b, em = 0.22) {
+      const mat = new BABYLON.StandardMaterial(name, scene);
+      mat.diffuseColor = new BABYLON.Color3(r, g, b);
+      mat.emissiveColor = new BABYLON.Color3(r * em, g * em, b * em);
+      mat.specularColor = new BABYLON.Color3(0.7, 0.7, 0.7);
+      mat.specularPower = 48;
+      overlayMats.push(mat);
+      return mat;
+    }
+
+    /**
+     * Build a realistic 3D Multimeter Probe (RED or BLACK) landing dead-center at local (px, py, z_tip)
+     * tilted outward along dirAngleDeg so the two probes fan apart naturally!
+     */
+    function build3DProbe(name, px, py, side, zOffMm, isRed, tiltYawDeg) {
+      const isBot = (side === "bottom");
+      const zContact = isBot ? (Z_BOT - zOffMm * M_PER_MM) : (Z_TOP + zOffMm * M_PER_MM);
+      const tipPos = pxToBoardLocal(px, py, zContact);
+
+      // Anchor TransformNode at exact contact tip in board local coordinates
+      const anchor = new BABYLON.TransformNode(name + "_anchor", scene);
+      anchor.parent = overlayRoot;
+      anchor.position = tipPos.clone();
+      overlayMeshes.push(anchor);
+
+      // Rotate probe axis: Babylon cylinders extend along +Y; rotate so +Y points along board normal (+Z or -Z),
+      // then tilt outward ~26 deg along tiltYawDeg so probes look natural and never collide!
+      const tilt = new BABYLON.TransformNode(name + "_tilt", scene);
+      tilt.parent = anchor;
+      const tiltRad = 0.44; // ~25 deg off normal
+      const yawRad = tiltYawDeg * Math.PI / 180;
+      // Start pointing along +Z (top) or -Z (bottom):
+      // Rotating +Y by +90° around X maps +Y -> +Z; -90° around X maps +Y -> -Z
+      // Apply yaw around Z first, then tilt off Z!
+      const dirSign = isBot ? -1 : 1;
+      const axis = new BABYLON.Vector3(
+        Math.sin(tiltRad) * Math.cos(yawRad),
+        Math.sin(tiltRad) * Math.sin(yawRad),
+        dirSign * Math.cos(tiltRad)
+      ).normalize();
+
+      // Build quaternion rotating (0, 1, 0) -> axis
+      const up = new BABYLON.Vector3(0, 1, 0);
+      const dot = BABYLON.Vector3.Dot(up, axis);
+      let q;
+      if (dot < -0.9999) {
+        q = BABYLON.Quaternion.RotationAxis(new BABYLON.Vector3(1, 0, 0), Math.PI);
+      } else if (dot > 0.9999) {
+        q = BABYLON.Quaternion.Identity();
+      } else {
+        const rotAxis = BABYLON.Vector3.Cross(up, axis).normalize();
+        q = BABYLON.Quaternion.RotationAxis(rotAxis, Math.acos(Math.max(-1, Math.min(1, dot))));
+      }
+      tilt.rotationQuaternion = q;
+      overlayMeshes.push(tilt);
+
+      const matMetal = makeGlossMat(name + "_steel", 0.85, 0.88, 0.92, 0.25);
+      const matBody = isRed
+        ? makeGlossMat(name + "_redbody", 0.95, 0.14, 0.14, 0.32)
+        : makeGlossMat(name + "_blkbody", 0.14, 0.16, 0.20, 0.18);
+      const matRing = isRed
+        ? makeUnlitMat(name + "_redring", 1.0, 0.22, 0.22, 0.95)
+        : makeUnlitMat(name + "_blkring", 0.90, 0.94, 0.98, 0.95);
+      const matBand = isRed
+        ? makeUnlitMat(name + "_redband", 1.0, 0.55, 0.55, 1.0)
+        : makeUnlitMat(name + "_blkband", 0.86, 0.90, 0.95, 1.0);
+
+      // 1. Sharp needle tip (cone from y=0 to y=6mm)
+      const tipLen = 5.5 * M_PER_MM;
+      const needle = BABYLON.MeshBuilder.CreateCylinder(name + "_needle", {
+        height: tipLen, diameterBottom: 0.12 * M_PER_MM, diameterTop: 0.95 * M_PER_MM, tessellation: 16
+      }, scene);
+      needle.parent = tilt;
+      needle.position.y = tipLen * 0.5;
+      needle.material = matMetal;
+      overlayMeshes.push(needle);
+
+      // 2. Metal probe shaft (y=5.5mm to y=13mm)
+      const shaftLen = 7.5 * M_PER_MM;
+      const shaft = BABYLON.MeshBuilder.CreateCylinder(name + "_shaft", {
+        height: shaftLen, diameter: 1.05 * M_PER_MM, tessellation: 16
+      }, scene);
+      shaft.parent = tilt;
+      shaft.position.y = tipLen + shaftLen * 0.5;
+      shaft.material = matMetal;
+      overlayMeshes.push(shaft);
+
+      // 3. Tapered insulated collar (y=13mm to y=17mm)
+      const colLen = 4.2 * M_PER_MM;
+      const collar = BABYLON.MeshBuilder.CreateCylinder(name + "_collar", {
+        height: colLen, diameterBottom: 1.4 * M_PER_MM, diameterTop: 3.4 * M_PER_MM, tessellation: 18
+      }, scene);
+      collar.parent = tilt;
+      collar.position.y = tipLen + shaftLen + colLen * 0.5;
+      collar.material = matBody;
+      overlayMeshes.push(collar);
+
+      // 4. Finger guard flange ring
+      const guard = BABYLON.MeshBuilder.CreateCylinder(name + "_guard", {
+        height: 1.3 * M_PER_MM, diameter: 5.2 * M_PER_MM, tessellation: 20
+      }, scene);
+      guard.parent = tilt;
+      guard.position.y = tipLen + shaftLen + colLen + 0.65 * M_PER_MM;
+      guard.material = matBand;
+      overlayMeshes.push(guard);
+
+      // 5. Insulated handle barrel (y=18.5mm to y=40mm)
+      const hLen = 21.0 * M_PER_MM;
+      const handle = BABYLON.MeshBuilder.CreateCylinder(name + "_handle", {
+        height: hLen, diameterBottom: 3.6 * M_PER_MM, diameterTop: 4.3 * M_PER_MM, tessellation: 20
+      }, scene);
+      handle.parent = tilt;
+      handle.position.y = tipLen + shaftLen + colLen + 1.3 * M_PER_MM + hLen * 0.5;
+      handle.material = matBody;
+      overlayMeshes.push(handle);
+
+      // 6. Crisp pinpoint dot right at the exact pad contact
+      const tipDot = BABYLON.MeshBuilder.CreateSphere(name + "_dot", { diameter: 0.72 * M_PER_MM, segments: 12 }, scene);
+      tipDot.parent = anchor;
+      tipDot.material = matRing;
+      overlayMeshes.push(tipDot);
+
+      // 7. Tight pulsing target halo ring hugging the contact pin/pad (never obscures neighbors!)
+      const halo = BABYLON.MeshBuilder.CreateTorus(name + "_halo", {
+        diameter: 2.5 * M_PER_MM, thickness: 0.22 * M_PER_MM, tessellation: 28
+      }, scene);
+      halo.parent = anchor;
+      halo.rotation.x = Math.PI / 2; // Torus lies in XZ -> rotate to XY board plane!
+      halo.position.z = dirSign * 0.12 * M_PER_MM;
+      halo.material = matRing;
+      overlayMeshes.push(halo);
+      pulseMeshes.push(halo);
+
+      // Anchor floating callout pill higher up the probe handle so needle tip is 100% unobstructed!
+      const labelLocal = tipPos.add(axis.scale(34.0 * M_PER_MM));
+      return { tipPos, labelLocal };
+    }
+
+    /**
+     * Build a razor-thin glowing 3D perimeter outline around a component on its own side (Top or Bottom)
+     * — zero opaque boxes blocking pins or probe tips!
+     */
+    function buildComponentHighlight(compId, colorRgb = [0.0, 0.88, 0.84], addCallout = false) {
+      const c = COMPS_BY_ID[compId];
+      if (!c) return null;
+      const isBot = (c.side === "bottom");
+      const h_m = compHeightM(c);
+      const pad_m = Math.max(0.45 * M_PER_MM, Math.min(c.w, c.h) * S * 0.08);
+      const hx = 0.5 * (c.w * S) + pad_m;
+      const hy = 0.5 * (c.h * S) + pad_m;
+      const zRim = isBot ? (Z_BOT - 0.18 * M_PER_MM) : (Z_TOP + 0.18 * M_PER_MM);
+
+      // Clean thin closed rectangular glowing perimeter tube hugging the PCB around the part!
+      const corners = [
+        new BABYLON.Vector3(-hx, -hy, 0),
+        new BABYLON.Vector3(+hx, -hy, 0),
+        new BABYLON.Vector3(+hx, +hy, 0),
+        new BABYLON.Vector3(-hx, +hy, 0),
+        new BABYLON.Vector3(-hx, -hy, 0),
+      ];
+      const rim = BABYLON.MeshBuilder.CreateTube("hi_rim_" + compId, {
+        path: corners,
+        radius: 0.22 * M_PER_MM,
+        tessellation: 8,
+        cap: BABYLON.Mesh.NO_CAP
+      }, scene);
+      rim.parent = overlayRoot;
+      rim.position = pxToBoardLocal(c.x, c.y, zRim);
+      rim.rotation.z = -(c.rot || 0) * Math.PI / 180;
+      const rimMat = makeUnlitMat("hi_rmat_" + compId, colorRgb[0], colorRgb[1], colorRgb[2], 0.92);
+      rim.material = rimMat;
+      overlayMeshes.push(rim);
+
+      // Subtle translucent ghost glow cap ONLY when highlighting a single searched part (never covers pins during probe tests!)
+      if (addCallout) {
+        const zCenter = isBot ? (Z_BOT - 0.5 * h_m) : (Z_TOP + 0.5 * h_m);
+        const ghost = BABYLON.MeshBuilder.CreateBox("hi_ghost_" + compId, {
+          width: 2 * hx, height: 2 * hy, depth: Math.max(h_m, 0.35 * M_PER_MM)
+        }, scene);
+        ghost.parent = overlayRoot;
+        ghost.position = pxToBoardLocal(c.x, c.y, zCenter);
+        ghost.rotation.z = -(c.rot || 0) * Math.PI / 180;
+        ghost.material = makeUnlitMat("hi_gmat_" + compId, colorRgb[0], colorRgb[1], colorRgb[2], 0.16);
+        overlayMeshes.push(ghost);
+      }
+
+      const tipZ = isBot ? (Z_BOT - h_m - 2.2 * M_PER_MM) : (Z_TOP + h_m + 2.2 * M_PER_MM);
+      const labelPos = pxToBoardLocal(c.x, c.y, tipZ);
+      if (addCallout) {
+        activeCallouts.push({
+          localPos: labelPos,
+          cls: isBot ? "warn" : "part",
+          text: `${c.id} (${isBot ? "Bottom" : "Top"}${c.value ? " · " + c.value : ""})`
+        });
+      }
+      return { rim, center: pxToBoardLocal(c.x, c.y, zRim), isBot };
+    }
+
+    /**
+     * Draw a delicate glowing 3D arc connecting the RED and BLACK probe contact tips so the user
+     * immediately sees the exact pair of points being measured without obstructing the pins!
+     */
+    function buildProbeArc(pA, pB, side) {
+      const isBot = (side === "bottom");
+      const mid = BABYLON.Vector3.Lerp(pA, pB, 0.5);
+      const dist = BABYLON.Vector3.Distance(pA, pB);
+      mid.z += (isBot ? -1 : 1) * Math.max(7 * M_PER_MM, Math.min(20 * M_PER_MM, dist * 0.55));
+      const pts = [];
+      const steps = 20;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const u = 1 - t;
+        const x = u * u * pA.x + 2 * u * t * mid.x + t * t * pB.x;
+        const y = u * u * pA.y + 2 * u * t * mid.y + t * t * pB.y;
+        const z = u * u * pA.z + 2 * u * t * mid.z + t * t * pB.z;
+        pts.push(new BABYLON.Vector3(x, y, z));
+      }
+      const tube = BABYLON.MeshBuilder.CreateTube("probe_arc", { path: pts, radius: 0.14 * M_PER_MM, tessellation: 10 }, scene);
+      tube.parent = overlayRoot;
+      tube.material = makeUnlitMat("probe_arc_mat", 0.0, 0.92, 0.88, 0.65);
+      overlayMeshes.push(tube);
+    }
+
+    /**
+     * Smoothly aim the Babylon ArcRotateCamera at a board-local (px, py) target from Top or Bottom side!
+     */
+    function focusBoardPoint(px, py, side = "top", radiusM = 0.095, betaOffset = 0.42) {
+      if (!viewer || !overlayRoot) return;
+      const isBot = (side === "bottom");
+      // Automatically turn on Underside Light when looking at Bottom side!
+      if (isBot && !botLightOn && typeof viewer.setBottomLight === "function") {
+        botLightOn = true;
+        viewer.setBottomLight(true);
+        document.getElementById("btn-botlight").classList.add("on");
+      }
+      const localPt = pxToBoardLocal(px, py, isBot ? Z_BOT : Z_TOP);
+      overlayRoot.computeWorldMatrix(true);
+      const worldPt = BABYLON.Vector3.TransformCoordinates(localPt, overlayRoot.getWorldMatrix());
+
+      // Determine camera beta for Top vs Bottom dynamically using actual world normal of +Z!
+      const topNorm = BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(0, 0, 1), overlayRoot.getWorldMatrix()).normalize();
+      // In Babylon ArcRotateCamera (Y-up internally unless camera.upVector is Z-up):
+      const cam = viewer.getCamera();
+      const upVec = cam && cam.upVector ? cam.upVector.clone().normalize() : new BABYLON.Vector3(0, 1, 0);
+      const alignDot = BABYLON.Vector3.Dot(topNorm, upVec);
+      // If alignDot > 0, beta near 0 looks down at Top and beta near PI looks up at Bottom!
+      const topBeta = alignDot >= 0 ? betaOffset : (Math.PI - betaOffset);
+      const botBeta = alignDot >= 0 ? (Math.PI - betaOffset) : betaOffset;
+      const beta = isBot ? botBeta : topBeta;
+      const alpha = -Math.PI / 2;
+
+      try {
+        viewer.moveCamera({ alpha, beta, radius: radiusM, target: [worldPt.x, worldPt.y, worldPt.z] }, 480);
+      } catch (e) {
+        if (cam) {
+          cam.target = worldPt;
+          cam.beta = beta;
+          cam.radius = radiusM;
+        }
+      }
+    }
+
+    function syncCalloutsDom() {
+      calloutLayer.innerHTML = "";
+      activeCallouts.forEach(co => {
+        const div = document.createElement("div");
+        div.className = "callout " + co.cls;
+        div.innerHTML = `<span class="dot"></span><span>${co.text}</span>`;
+        calloutLayer.appendChild(div);
+        co.el = div;
+      });
+    }
+
+    function updateCalloutPositions() {
+      if (!scene || !overlayRoot || !activeCallouts.length) return;
+      if (!showLabels) {
+        activeCallouts.forEach(co => { if (co.el) co.el.style.display = "none"; });
+        return;
+      }
+      const engine = viewer.getEngine();
+      const cam = viewer.getCamera();
+      if (!engine || !cam) return;
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      if (!w || !h) return;
+
+      const wm = overlayRoot.getWorldMatrix();
+      const vp = cam.viewport.toGlobal(w, h);
+      const tm = scene.getTransformMatrix();
+
+      activeCallouts.forEach(co => {
+        if (!co.el) return;
+        const wp = BABYLON.Vector3.TransformCoordinates(co.localPos, wm);
+        const proj = BABYLON.Vector3.Project(wp, BABYLON.Matrix.Identity(), tm, vp);
+        if (proj.z >= 0 && proj.z <= 1 && proj.x > -40 && proj.x < w + 40 && proj.y > -20 && proj.y < h + 40) {
+          co.el.style.display = "flex";
+          co.el.style.left = proj.x.toFixed(1) + "px";
+          co.el.style.top = proj.y.toFixed(1) + "px";
+        } else {
+          co.el.style.display = "none";
+        }
+      });
+    }
+
+    function activateProbeStep(stepId, useRightTwin = false) {
+      const step = PROBE_STEPS.find(s => s.id === stepId);
+      if (!step || !overlayRoot) return;
+      activeStepId = stepId;
+      showingRightTwin = Boolean(useRightTwin && step.rightTwin);
+      clearOverlays();
+
+      const cfg = showingRightTwin ? step.rightTwin : step;
+      const pRed = cfg.red();
+      const pBlk = cfg.black();
+      const side = step.side || "top";
+
+      // Fan the two probes apart based on vector between them so they NEVER overlap!
+      const dx = pRed.x - pBlk.x;
+      const dy = -(pRed.y - pBlk.y); // board Y up
+      const baseAngle = Math.atan2(dy, dx) * 180 / Math.PI;
+      const redYaw = baseAngle + 18;
+      const blkYaw = baseAngle + 180 - 18;
+
+      const rRes = build3DProbe("probe_red", pRed.x, pRed.y, pRed.side || side, pRed.zOffMm || 0.4, true, redYaw);
+      const bRes = build3DProbe("probe_blk", pBlk.x, pBlk.y, pBlk.side || side, pBlk.zOffMm || 0.4, false, blkYaw);
+      buildProbeArc(rRes.tipPos, bRes.tipPos, side);
+
+      // Highlight every target part involved in this test!
+      const hiIds = cfg.highlights || [];
+      hiIds.forEach(cid => {
+        const c = COMPS_BY_ID[cid];
+        if (!c) return;
+        const isCorroded = c.side === "bottom" && cid.startsWith("TP27") && cid !== "TP27";
+        const col = isCorroded ? [0.98, 0.62, 0.10] : [0.0, 0.88, 0.84];
+        buildComponentHighlight(cid, col, false);
+      });
+
+      activeCallouts.push({ localPos: rRes.labelLocal, cls: "red", text: `RED (+): ${pRed.label}` });
+      activeCallouts.push({ localPos: bRes.labelLocal, cls: "black", text: `BLACK (−): ${pBlk.label}` });
+      syncCalloutsDom();
+
+      // Update floating HUD
+      hudName.textContent = showingRightTwin ? step.rightTwin.label : step.title;
+      hudMeter.textContent = step.dial_symbol + " " + step.dial_short;
+      hudMeter.className = "pill " + (step.live ? "crit" : "ok");
+      hudBattery.textContent = step.live ? "⚡ BATTERY PLUGGED IN" : "✓ BATTERY UNPLUGGED";
+      hudBattery.className = "pill " + (step.live ? "crit" : "ok");
+      hudDial.textContent = `${step.meter} · ${step.dial_setting.split("·")[0].trim()}`;
+      hudRed.textContent = `RED (+): ${pRed.label}`;
+      hudBlk.textContent = `BLACK (−): ${pBlk.label}`;
+      hudParts.textContent = `Highlighted: ${hiIds.join(", ") || "—"}`;
+      hudActive.classList.add("active");
+      updateDM500Widget(step);
+
+      // Focus camera cleanly centered between the two probes!
+      const mx = 0.5 * (pRed.x + pBlk.x);
+      const my = 0.5 * (pRed.y + pBlk.y);
+      const spanM = Math.hypot(pRed.x - pBlk.x, pRed.y - pBlk.y) * S;
+      const radM = Math.max(0.068, Math.min(0.145, spanM * 2.6 + 0.042));
+      focusBoardPoint(mx, my, side, radM, side === "bottom" ? 0.34 : 0.44);
+
+      renderSidebar();
+      showToast(showingRightTwin ? `Showing known-good Right Twin for ${step.id}` : `${step.id}: ${step.meter}`);
+    }
+
+    function renderCustomHighlightAndProbes(focusTarget = null) {
+      if (!overlayRoot) return;
+      activeStepId = null;
+      showingRightTwin = false;
+      clearOverlays();
+
+      const hiList = [];
+      if (selectedPartId && COMPS_BY_ID[selectedPartId]) {
+        buildComponentHighlight(selectedPartId, [0.0, 0.90, 0.85], true);
+        hiList.push(selectedPartId);
+      }
+      let rRes = null, bRes = null;
+      if (customRed && COMPS_BY_ID[customRed]) {
+        const c = COMPS_BY_ID[customRed];
+        rRes = build3DProbe("custom_red", c.x, c.y, c.side || "top", compHeightM(c) / M_PER_MM, true, 45);
+        activeCallouts.push({ localPos: rRes.labelLocal, cls: "red", text: `RED (+): ${c.id}` });
+        if (!hiList.includes(c.id)) {
+          buildComponentHighlight(c.id, [1.0, 0.28, 0.28], false);
+          hiList.push(c.id);
+        }
+      }
+      if (customBlack && COMPS_BY_ID[customBlack]) {
+        const c = COMPS_BY_ID[customBlack];
+        bRes = build3DProbe("custom_blk", c.x, c.y, c.side || "top", compHeightM(c) / M_PER_MM, false, 225);
+        activeCallouts.push({ localPos: bRes.labelLocal, cls: "black", text: `BLACK (−): ${c.id}` });
+        if (!hiList.includes(c.id)) {
+          buildComponentHighlight(c.id, [0.82, 0.88, 0.96], false);
+          hiList.push(c.id);
+        }
+      }
+      if (rRes && bRes) {
+        const sideA = (COMPS_BY_ID[customRed]?.side === "bottom" && COMPS_BY_ID[customBlack]?.side === "bottom") ? "bottom" : "top";
+        buildProbeArc(rRes.tipPos, bRes.tipPos, sideA);
+      }
+      syncCalloutsDom();
+
+      if (hiList.length) {
+        hudName.textContent = "Custom Part & Probe Highlight";
+        hudMeter.textContent = "Manual";
+        hudMeter.className = "pill med";
+        hudBattery.textContent = "BATTERY UNPLUGGED for Ω / Beep";
+        hudBattery.className = "pill med";
+        hudDial.textContent = "Use V⎓ only when powered";
+        hudRed.textContent = `RED (+): ${customRed || "Not placed"}`;
+        hudBlk.textContent = `BLACK (−): ${customBlack || "Not placed"}`;
+        hudParts.textContent = `Highlighted: ${hiList.join(", ")}`;
+        hudActive.classList.add("active");
+      }
+
+      if (focusTarget && COMPS_BY_ID[focusTarget]) {
+        const c = COMPS_BY_ID[focusTarget];
+        focusBoardPoint(c.x, c.y, c.side === "bottom" ? "bottom" : "top", 0.082, 0.42);
+      }
+    }
+
+    function renderSidebar() {
+      if (activeTab === "probes") {
+        const idx = PROBE_STEPS.findIndex(s => s.id === activeStepId);
+        const cur = idx >= 0 ? PROBE_STEPS[idx] : null;
+        let html = `
+          <div class="step-nav">
+            <button class="btn" id="btn-prev-step" ${idx <= 0 ? "disabled" : ""}>&larr; Prev</button>
+            <span style="font-size:11.5px;color:var(--muted);font-weight:600">${cur ? `Step ${idx + 1} of ${PROBE_STEPS.length}` : "Select a Bench Test"}</span>
+            <button class="btn primary" id="btn-next-step">${idx < PROBE_STEPS.length - 1 ? "Next &rarr;" : "Restart"}</button>
+          </div>
+          <div class="test-list">
+        `;
+        PROBE_STEPS.forEach(st => {
+          const logged = LOG.tests && LOG.tests[st.id];
+          const stPill = logged && logged.status && logged.status !== "untested"
+            ? `<span class="pill ${logged.status === "pass" ? "ok" : "crit"}">${logged.status.toUpperCase()}</span>`
+            : (st.side === "bottom" ? `<span class="pill bot">BOTTOM</span>`
+              : `<span class="pill ${st.priority === "CRITICAL" ? "crit" : (st.priority === "HIGH" ? "high" : "med")}">${st.priority}</span>`);
+          html += `
+            <div class="test-item ${st.id === activeStepId ? "active" : ""}" data-step="${st.id}">
+              <div class="ti-top">
+                <span class="ti-id">${st.short}</span>
+                ${stPill}
+              </div>
+              <div class="ti-sub">${st.meter}${logged && logged.reading ? ` &middot; Logged: <strong>${logged.reading}</strong>` : ""}</div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+
+        if (cur) {
+          const cfg = showingRightTwin && cur.rightTwin ? cur.rightTwin : cur;
+          const pRed = cfg.red();
+          const pBlk = cfg.black();
+          const logged = (LOG.tests && LOG.tests[cur.id]) || {};
+          html += `
+            <div class="detail-card">
+              <div class="safety-banner ${cur.live ? "live" : "safe"}">
+                <span>${cur.live ? "⚡ " : "✓ "}${cur.safety}</span>
+                <span>${cur.live ? "LIVE" : "POWER OFF"}</span>
+              </div>
+              <div style="font-size:11px;color:${cur.live ? "#fca5a5" : "#a7f3d0"};margin-top:-3px;padding:0 2px">${cur.battery_note}</div>
+
+              <div class="meter-card">
+                <div class="meter-sym ${cur.live ? "live" : ""}">
+                  <span>${cur.dial_symbol}</span>
+                  <small>${cur.dial_short}</small>
+                </div>
+                <div class="meter-info">
+                  <div class="meter-mode-title">Doyle DM500: ${cur.meter}</div>
+                  <div class="meter-dial">${cur.dial_setting}</div>
+                  <div class="meter-jacks">Jacks: <span class="jr">RED → V mA µA Ω (right)</span> &middot; <span class="jb">BLACK → COM (center)</span></div>
+                </div>
+              </div>
+
+              <div class="probe-box red">
+                <div class="probe-hdr">
+                  <span>● RED PROBE (+ / VΩ)</span>
+                  <span>${(pRed.side || cur.side).toUpperCase()} SIDE</span>
+                </div>
+                <div class="probe-loc">${pRed.label}</div>
+              </div>
+
+              <div class="probe-box black">
+                <div class="probe-hdr">
+                  <span>○ BLACK PROBE (− / COM)</span>
+                  <span>${(pBlk.side || cur.side).toUpperCase()} SIDE</span>
+                </div>
+                <div class="probe-loc">${pBlk.label}</div>
+              </div>
+
+              ${cur.rightTwin ? `
+                <button class="btn ${showingRightTwin ? "on" : "primary"}" id="btn-right-twin" style="justify-content:center">
+                  ${showingRightTwin ? "← Back to Left Fault Side" : "Compare on Known-Good Right Twin →"}
+                </button>
+              ` : ""}
+
+              <div class="info-block">
+                <div class="info-lbl">Why This Test Matters</div>
+                ${cur.why}
+              </div>
+              <div class="info-block">
+                <div class="info-lbl">Expected Good Reading</div>
+                <strong>${cur.expected}</strong>
+              </div>
+              <div class="info-block">
+                <div class="info-lbl warn">If Fault / Open</div>
+                ${cur.fault}
+              </div>
+
+              <div class="info-block">
+                <div class="info-lbl">Log Your Bench Reading (syncs w/ 2D)</div>
+                <div class="log-row" style="margin-top:4px">
+                  <select class="inp" id="log-status">
+                    <option value="pass" ${logged.status === "pass" ? "selected" : ""}>PASS</option>
+                    <option value="fault" ${logged.status === "fault" ? "selected" : ""}>FAULT / OPEN</option>
+                    <option value="untested" ${!logged.status || logged.status === "untested" ? "selected" : ""}>Untested</option>
+                  </select>
+                  <input class="inp grow" id="log-reading" placeholder="e.g. 0.3 Ω or OL" value="${(logged.reading || "").replace(/"/g, "&quot;")}" />
+                  <button class="btn primary" id="btn-save-log">Save</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        sideBody.innerHTML = html;
+
+        sideBody.querySelectorAll(".test-item").forEach(el => {
+          el.addEventListener("click", () => activateProbeStep(el.dataset.step, false));
+        });
+        const prevBtn = document.getElementById("btn-prev-step");
+        if (prevBtn) prevBtn.addEventListener("click", () => {
+          if (idx > 0) activateProbeStep(PROBE_STEPS[idx - 1].id, false);
+        });
+        const nextBtn = document.getElementById("btn-next-step");
+        if (nextBtn) nextBtn.addEventListener("click", () => {
+          const nxt = idx < PROBE_STEPS.length - 1 ? idx + 1 : 0;
+          activateProbeStep(PROBE_STEPS[nxt].id, false);
+        });
+        const twinBtn = document.getElementById("btn-right-twin");
+        if (twinBtn && cur) twinBtn.addEventListener("click", () => {
+          activateProbeStep(cur.id, !showingRightTwin);
+        });
+        const saveBtn = document.getElementById("btn-save-log");
+        if (saveBtn && cur) saveBtn.addEventListener("click", async () => {
+          const status = document.getElementById("log-status").value;
+          const reading = document.getElementById("log-reading").value.trim();
+          try {
+            const res = await fetch("/api/log/test", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: cur.id, status, reading, notes: "Logged from 3D Probe Guide" })
+            });
+            const data = await res.json();
+            if (data.ok) {
+              LOG = data.log;
+              renderSidebar();
+              showToast(`Saved ${cur.id}: ${status.toUpperCase()} ${reading}`);
+            }
+          } catch (e) {
+            showToast("Failed to save log: " + e.message);
+          }
+        });
+      } else {
+        // Highlight Any Part + Custom RED / BLACK Probe Placement
+        const q = partSearchQuery.trim().toLowerCase();
+        const all = (BOARD && BOARD.components) ? BOARD.components : [];
+        const filtered = q
+          ? all.filter(c =>
+              c.id.toLowerCase().includes(q) ||
+              (c.cat || "").toLowerCase().includes(q) ||
+              (c.value || "").toLowerCase().includes(q) ||
+              (c.side || "top").toLowerCase().includes(q))
+          : all.filter(c => ["J2703","J2704","Q2702","Q2704","R2746","R2750","C2505","TP2747","TP2713","TP2513","TP2731","TP2734","TP27","J2701","J2702","Q2705","U2001","U1000","U1601","J_BATT"].includes(c.id)).concat(all.slice(0, 60));
+
+        // Deduplicate & cap display at 80
+        const seen = new Set();
+        const list = [];
+        for (const c of filtered) {
+          const key = c.id + "_" + (c.side || "top");
+          if (seen.has(key)) continue;
+          seen.add(key);
+          list.push(c);
+          if (list.length >= 80) break;
+        }
+
+        let html = `
+          <input class="inp" id="part-search" placeholder="Search 874 parts: Q2702, TP2747, J2703, C2505..." value="${partSearchQuery.replace(/"/g, "&quot;")}" />
+          <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--muted);align-items:center">
+            <span>RED (+): <strong style="color:#ff7b7b">${customRed || "none"}</strong></span>
+            <span>&middot;</span>
+            <span>BLACK (−): <strong style="color:#e2e8f0">${customBlack || "none"}</strong></span>
+            ${(customRed || customBlack || selectedPartId) ? `<button class="mini-btn" id="btn-clear-custom" style="margin-left:auto">Clear</button>` : ""}
+          </div>
+          <div class="part-list">
+        `;
+        list.forEach(c => {
+          html += `
+            <div class="part-row ${selectedPartId === c.id ? "active" : ""}" data-cid="${c.id}">
+              <div class="part-main">
+                <div class="part-id">${c.id} <span style="font-size:10px;color:${c.side === "bottom" ? "#d8b4fe" : "#7dd3fc"}">[${c.side || "top"}]</span></div>
+                <div class="part-meta">${c.cat}${c.value ? " · " + c.value : ""}${c.dnp ? " · DNP" : ""}</div>
+              </div>
+              <div class="part-actions">
+                <button class="mini-btn r" data-red="${c.id}" title="Place RED (+) probe on ${c.id}">+R</button>
+                <button class="mini-btn b" data-blk="${c.id}" title="Place BLACK (−) probe on ${c.id}">−B</button>
+              </div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+        sideBody.innerHTML = html;
+
+        const searchEl = document.getElementById("part-search");
+        if (searchEl) {
+          searchEl.focus();
+          searchEl.setSelectionRange(searchEl.value.length, searchEl.value.length);
+          searchEl.addEventListener("input", e => {
+            partSearchQuery = e.target.value;
+            renderSidebar();
+          });
+        }
+        const clrBtn = document.getElementById("btn-clear-custom");
+        if (clrBtn) clrBtn.addEventListener("click", () => {
+          selectedPartId = null; customRed = null; customBlack = null;
+          clearOverlays();
+          renderSidebar();
+        });
+        sideBody.querySelectorAll(".part-row").forEach(row => {
+          row.addEventListener("click", e => {
+            if (e.target.closest(".mini-btn")) return;
+            selectedPartId = row.dataset.cid;
+            renderCustomHighlightAndProbes(selectedPartId);
+            renderSidebar();
+            showToast(`Highlighted ${selectedPartId}`);
+          });
+        });
+        sideBody.querySelectorAll("[data-red]").forEach(btn => {
+          btn.addEventListener("click", e => {
+            e.stopPropagation();
+            customRed = btn.dataset.red;
+            renderCustomHighlightAndProbes(customRed);
+            renderSidebar();
+            showToast(`RED (+) probe placed on ${customRed}`);
+          });
+        });
+        sideBody.querySelectorAll("[data-blk]").forEach(btn => {
+          btn.addEventListener("click", e => {
+            e.stopPropagation();
+            customBlack = btn.dataset.blk;
+            renderCustomHighlightAndProbes(customBlack);
+            renderSidebar();
+            showToast(`BLACK (−) probe placed on ${customBlack}`);
+          });
+        });
+      }
+    }
+
+    function attachOverlayRoot() {
+      if (overlayRoot) {
+        try { overlayRoot.dispose(); } catch (_) {}
+      }
+      const pcbMesh = scene.getMeshByName("PCB_Top_Surface");
+      overlayRoot = new BABYLON.TransformNode("probe_overlay_root", scene);
+      if (pcbMesh && pcbMesh.parent) {
+        overlayRoot.parent = pcbMesh.parent;
+      }
+    }
+
+    async function boot() {
+      try {
+        const [dataRes] = await Promise.all([
+          fetch("/api/data"),
+          import("/vendor/3d-viewer/adom-3d-viewer-babylon9.esm.js")
+        ]);
+        const payload = await dataRes.json();
+        BOARD = payload.board;
+        LOG = payload.log || { tests: {}, components: {} };
+        W_PX = (BOARD.board && BOARD.board.width) || 2020;
+        H_PX = (BOARD.board && BOARD.board.height) || 950;
+        COMPS_BY_ID = {};
+        (BOARD.components || []).forEach(c => { COMPS_BY_ID[c.id] = c; });
+        PROBE_STEPS = buildProbeSteps();
+
+        const api = window.Adom3DViewerBabylon9;
+        viewer = api.init(host, { zUp: true });
+        await viewer.whenReady();
+        await viewer.loadBabylon();
+        BABYLON = api.BABYLON;
+        scene = viewer.getScene();
+
+        statusText.textContent = "Loading Shark UR2360EE 3D model (874 parts + top & bottom textures)...";
+        await viewer.loadModel("/assets/shark_board_3d.glb?t=" + Date.now());
+        if (typeof viewer.setBottomLight === "function") {
+          viewer.setBottomLight(true);
+        }
+        viewer.frameModel();
+        attachOverlayRoot();
+
+        // Smooth pulsing animation + real-time 2D callout tracking
+        scene.onBeforeRenderObservable.add(() => {
+          animTime += (scene.getEngine().getDeltaTime() || 16) * 0.004;
+          const pulse = 1.0 + 0.14 * Math.sin(animTime);
+          for (let i = 0; i < pulseMeshes.length; i++) {
+            pulseMeshes[i].scaling.x = pulse;
+            pulseMeshes[i].scaling.z = pulse;
+          }
+        });
+        scene.onAfterRenderObservable.add(updateCalloutPositions);
+
+        renderSidebar();
+        // Automatically launch Test 1 so the user immediately sees the 3D RED/BLACK probes & highlights in action!
+        setTimeout(() => activateProbeStep("T1", false), 350);
+
+        statusText.textContent = "Ready — Click any test in the Probe Guide to place 3D RED (+) & BLACK (−) probes";
+      } catch (err) {
+        console.error("3D Viewer boot failed:", err);
+        statusLed.style.background = "#ef4444";
+        statusLed.style.boxShadow = "0 0 6px #ef4444";
+        statusText.textContent = "3D viewer bundle unavailable — use the 2D Workbench or download the GLB model.";
+        host.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:center;height:100%;padding:28px;color:#e6edf3;font-family:system-ui,sans-serif">
+            <div style="max-width:480px;background:#161b22;border:1px solid #30363d;border-radius:12px;padding:24px;line-height:1.55">
+              <h2 style="margin:0 0 10px;font-size:18px;color:#58a6ff">Optional 3D Viewer Bundle Not Installed</h2>
+              <p style="margin:0 0 14px;color:#8b949e;font-size:13px">
+                The interactive 3D view requires the optional Babylon ESM viewer bundle (<code>VIEWER_3D_DIR</code>).
+                Everything else works out of the box with zero dependencies:
+              </p>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <a href="/" style="background:#238636;color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600">Open 2D Board Workbench</a>
+                <a href="/assets/shark_board_3d.glb" download style="background:#21262d;border:1px solid #30363d;color:#e6edf3;text-decoration:none;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600">Download 3D GLB Model</a>
+              </div>
+            </div>
+          </div>`;
+      }
+    }
+
+    // Header Controls
+    document.querySelectorAll(".side-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".side-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTab = btn.dataset.tab;
+        renderSidebar();
+      });
+    });
+
+    document.getElementById("btn-iso").addEventListener("click", () => {
+      if (!viewer) return;
+      if (typeof viewer.goHome === "function") viewer.goHome();
+      else viewer.frameModel();
+      showToast("Isometric view");
+    });
+    document.getElementById("btn-top").addEventListener("click", () => {
+      focusBoardPoint(W_PX * 0.5, H_PX * 0.5, "top", 0.30, 0.04);
+      showToast("Top side view");
+    });
+    document.getElementById("btn-bot").addEventListener("click", () => {
+      focusBoardPoint(W_PX * 0.5, H_PX * 0.5, "bottom", 0.30, 0.04);
+      showToast("Bottom side view");
+    });
+    document.getElementById("btn-left").addEventListener("click", () => {
+      focusBoardPoint(210, 500, "top", 0.095, 0.44);
+      showToast("Left IR Fault Zone");
+    });
+    document.getElementById("btn-right").addEventListener("click", () => {
+      focusBoardPoint(1700, 500, "top", 0.095, 0.44);
+      showToast("Right IR Reference Zone");
+    });
+
+    const btnBotLight = document.getElementById("btn-botlight");
+    btnBotLight.addEventListener("click", () => {
+      if (!viewer || typeof viewer.setBottomLight !== "function") return;
+      botLightOn = !botLightOn;
+      viewer.setBottomLight(botLightOn);
+      btnBotLight.classList.toggle("on", botLightOn);
+      showToast(botLightOn ? "Underside light ON" : "Underside light OFF");
+    });
+
+    const btnLabels = document.getElementById("btn-labels");
+    btnLabels.addEventListener("click", () => {
+      showLabels = !showLabels;
+      btnLabels.classList.toggle("on", showLabels);
+      updateCalloutPositions();
+    });
+
+    const btnMeterVis = document.getElementById("btn-meter-vis");
+    btnMeterVis.addEventListener("click", () => {
+      const hidden = dmDock.classList.toggle("hidden");
+      btnMeterVis.classList.toggle("on", !hidden);
+    });
+
+    document.getElementById("btn-clear-probes").addEventListener("click", () => {
+      activeStepId = null;
+      showingRightTwin = false;
+      selectedPartId = null;
+      customRed = null;
+      customBlack = null;
+      clearOverlays();
+      updateDM500Widget(null);
+      renderSidebar();
+      showToast("Cleared 3D probes and highlights");
+    });
+
+    const btnTogglePanel = document.getElementById("btn-toggle-panel");
+    btnTogglePanel.addEventListener("click", () => {
+      const col = sidebar.classList.toggle("collapsed");
+      btnTogglePanel.classList.toggle("on", !col);
+      setTimeout(() => { if (viewer && viewer.getEngine()) viewer.getEngine().resize(); }, 180);
+    });
+
+    const btnRebuild = document.getElementById("btn-rebuild");
+    btnRebuild.addEventListener("click", async () => {
+      if (!viewer) return;
+      btnRebuild.disabled = true;
+      btnRebuild.textContent = "Rebuilding...";
+      try {
+        const res = await fetch("/api/build-3d", { method: "POST" });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "Build failed");
+        const prevStep = activeStepId;
+        const prevTwin = showingRightTwin;
+        clearOverlays();
+        await viewer.replaceModel("/assets/shark_board_3d.glb?t=" + Date.now());
+        attachOverlayRoot();
+        if (prevStep) activateProbeStep(prevStep, prevTwin);
+        showToast(`Rebuilt 3D model (${data.size_kb} KB, ${data.components} parts)`);
+      } catch (err) {
+        showToast("Rebuild failed: " + err.message);
+      } finally {
+        btnRebuild.disabled = false;
+        btnRebuild.textContent = "Rebuild 3D";
+      }
+    });
+
+    boot();
+  </script>
+</body>
+</html>

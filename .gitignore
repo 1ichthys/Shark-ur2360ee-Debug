@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+*.tmp
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# User-generated bench exports & local backups
+board-model/bench_log_export.md
+board-model/board_data.backup.json
+board-model/vendor/

@@ -1,0 +1,2323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Shark UR2360EE — Virtual 2D Board Model &amp; Fault Tracker</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface-2: #1c222b;
+    --ink: #e6edf3;
+    --line: #30363d;
+    --muted: #8b949e;
+    --accent: #00b8b1;
+    --purple: #8c6bf7;
+    --danger: #f43f5e;
+    --warn: #f59e0b;
+    --ok: #10b981;
+    --sky: #38bdf8;
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 13px; overflow: hidden; }
+
+  .app {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    background: var(--bg); color: var(--ink);
+  }
+
+  /* 44px Header */
+  .app-header {
+    flex: 0 0 44px; height: 44px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    z-index: 80;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 600; font-size: 13.5px; letter-spacing: 0.2px;
+    white-space: nowrap;
+  }
+  .brand-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 8px var(--accent);
+  }
+  .sub-tag {
+    font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px;
+    background: var(--bg);
+  }
+  .hdr-sep { width: 1px; height: 22px; background: var(--line); }
+
+  .seg-group {
+    display: inline-flex; background: var(--bg);
+    border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+  }
+  .seg-btn {
+    background: transparent; color: var(--muted); border: 0;
+    padding: 5px 9px; font-size: 11.5px; font-weight: 500; cursor: pointer;
+    transition: background 0.12s, color 0.12s; white-space: nowrap;
+  }
+  .seg-btn:hover { color: var(--ink); background: var(--surface-2); }
+  .seg-btn.active { background: var(--accent); color: #051314; font-weight: 600; }
+
+  .hdr-search {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .search-input {
+    width: 190px; padding: 5px 8px;
+    background: var(--bg); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 6px;
+    font-family: var(--font-mono); font-size: 12px; outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .btn {
+    background: var(--surface-2); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: 5px 10px; font-size: 11.5px; font-weight: 500; cursor: pointer;
+    transition: border-color 0.12s, background 0.12s; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); background: #222a35; }
+  .btn-primary { background: var(--accent); color: #051314; border-color: var(--accent); font-weight: 600; }
+  .btn-primary:hover { background: #00cfc7; }
+  .btn-edit-on { background: var(--purple); color: #ffffff; border-color: var(--purple); font-weight: 600; box-shadow: 0 0 10px rgba(140,107,247,0.45); }
+  .btn-board-on { background: #10b981; color: #052e16; border-color: #10b981; font-weight: 600; box-shadow: 0 0 10px rgba(16,185,129,0.45); }
+  .btn-trace-on { background: #06b6d4; color: #042f2e; border-color: #06b6d4; font-weight: 600; box-shadow: 0 0 10px rgba(6,182,212,0.45); }
+  .edit-banner.trace-mode {
+    background: rgba(6,182,212,0.16);
+    border-bottom-color: rgba(6,182,212,0.5);
+    color: #a5f3fc;
+  }
+  .net-chip {
+    display: inline-block; padding: 2px 6px; margin: 2px 3px 2px 0;
+    border-radius: 4px; font-family: var(--font-mono); font-size: 10.5px;
+    background: var(--bg); border: 1px solid var(--line); color: var(--ink);
+    cursor: pointer;
+  }
+  .net-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: rgba(244,63,94,0.16); color: #fda4af; border-color: rgba(244,63,94,0.45); }
+  .btn-danger:hover { background: rgba(244,63,94,0.28); border-color: #f43f5e; }
+  .edit-banner {
+    display: none; align-items: center; gap: 10px;
+    padding: 5px 12px; background: rgba(140,107,247,0.18);
+    border-bottom: 1px solid rgba(140,107,247,0.5);
+    font-size: 11.5px; color: #ddd6fe;
+  }
+  .edit-banner.board-mode {
+    background: rgba(16,185,129,0.16);
+    border-bottom-color: rgba(16,185,129,0.5);
+    color: #a7f3d0;
+  }
+  .edit-banner.show { display: flex; }
+  .handle-vtx { cursor: move; }
+  .handle-mid { cursor: copy; }
+  .edit-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px;
+  }
+  .edit-field-lbl { font-size: 10px; color: var(--muted); display: block; margin-bottom: 2px; }
+  .handle-pt { cursor: nwse-resize; }
+  .handle-rot { cursor: grab; }
+
+  /* Body 3-column grid */
+  .app-body {
+    flex: 1 1 auto; min-height: 0;
+    display: grid;
+    grid-template-columns: 315px minmax(0, 1fr) 330px;
+  }
+
+  /* Sidebars */
+  .pane {
+    display: flex; flex-direction: column; min-height: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+  }
+  .pane-right { border-right: 0; border-left: 1px solid var(--line); }
+
+  .pane-tabs {
+    display: flex; border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .pane-tab {
+    flex: 1; padding: 9px 10px; text-align: center;
+    background: transparent; border: 0; color: var(--muted);
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  .pane-tab:hover { color: var(--ink); }
+  .pane-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--surface); }
+
+  .pane-scroll {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 10px;
+  }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+  /* Center Viewport */
+  .viewport-wrap {
+    position: relative; min-width: 0; min-height: 0;
+    display: flex; flex-direction: column;
+    background: #090c10;
+  }
+  .toolbar-bar {
+    flex: 0 0 auto;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+    padding: 6px 10px;
+    background: rgba(22, 27, 34, 0.92);
+    border-bottom: 1px solid var(--line);
+    font-size: 11.5px;
+  }
+  .chip-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 8px; border-radius: 99px;
+    border: 1px solid var(--line); background: var(--bg);
+    color: var(--muted); cursor: pointer; font-size: 11px; user-select: none;
+  }
+  .chip-pill.on { color: var(--ink); border-color: #4b5563; background: var(--surface-2); }
+  .chip-pill .dot { width: 7px; height: 7px; border-radius: 50%; }
+
+  .zoom-presets { display: flex; gap: 4px; margin-left: auto; }
+  .zbtn {
+    padding: 3px 7px; font-size: 11px; background: var(--bg);
+    color: var(--ink); border: 1px solid var(--line); border-radius: 4px; cursor: pointer;
+  }
+  .zbtn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .svg-stage {
+    flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden;
+    cursor: grab; user-select: none;
+    background: radial-gradient(circle at 50% 45%, #111823 0%, #090c10 100%);
+  }
+  .svg-stage:active { cursor: grabbing; }
+  #boardSvg { width: 100%; height: 100%; display: block; }
+
+  .opacity-hud {
+    position: absolute; top: 10px; right: 12px;
+    background: rgba(13, 17, 23, 0.88);
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px 10px; display: flex; align-items: center; gap: 8px;
+    font-size: 11px; color: var(--muted); z-index: 30;
+    backdrop-filter: blur(6px);
+  }
+  .opacity-hud input[type=range] { width: 84px; accent-color: var(--accent); }
+
+  /* Bottom Chain Strip */
+  .chain-strip {
+    flex: 0 0 auto;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding: 7px 12px;
+    display: flex; align-items: center; gap: 6px; overflow-x: auto;
+  }
+  .chain-title {
+    font-size: 11px; font-weight: 700; color: var(--accent);
+    text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; margin-right: 4px;
+  }
+  .chain-node {
+    padding: 3px 8px; border-radius: 5px;
+    border: 1px solid var(--line); background: var(--bg);
+    font-family: var(--font-mono); font-size: 11px; color: var(--ink);
+    cursor: pointer; white-space: nowrap; transition: border-color 0.12s;
+  }
+  .chain-node:hover { border-color: var(--accent); }
+  .chain-node.suspect { border-color: rgba(244, 63, 94, 0.65); color: #fda4af; }
+  .chain-node.ok { border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7; }
+  .chain-node.led { background: #1c1917; border-color: #78350f; color: #fbbf24; }
+  .chain-arrow { color: var(--muted); font-size: 11px; }
+
+  /* Footer */
+  .app-footer {
+    flex: 0 0 26px; height: 26px;
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 12px;
+    background: var(--bg); border-top: 1px solid var(--line);
+    font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+  }
+  .app-footer .right { margin-left: auto; }
+
+  /* Cards & Lists */
+  .card {
+    background: var(--bg); border: 1px solid var(--line);
+    border-radius: 7px; padding: 9px 10px; margin-bottom: 8px;
+    transition: border-color 0.15s;
+  }
+  .card.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(0, 184, 177, 0.25); }
+  .card-head { display: flex; align-items: flex-start; gap: 6px; justify-content: space-between; cursor: pointer; }
+  .card-title { font-weight: 600; font-size: 12.2px; line-height: 1.35; }
+  .badge {
+    font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+    padding: 2px 6px; border-radius: 4px; white-space: nowrap;
+  }
+  .b-crit { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+  .b-high { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+  .b-med  { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+  .b-ok   { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+  .b-safe { background: rgba(140, 107, 247, 0.18); color: #c4b5fd; border: 1px solid rgba(140, 107, 247, 0.35); }
+
+  .meta-line { font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+  .meta-line strong { color: var(--ink); }
+  .probe-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-top: 4px; font-family: var(--font-mono); font-size: 11px;
+  }
+  .p-red { color: #fb7185; font-weight: 700; }
+  .p-blk { color: #94a3b8; font-weight: 700; }
+
+  .test-inputs {
+    margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line);
+    display: grid; grid-template-columns: 1fr auto; gap: 6px;
+  }
+  .field, select.field, textarea.field {
+    width: 100%; background: var(--surface); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 5px;
+    padding: 5px 7px; font-size: 11.5px; font-family: var(--font-mono); outline: none;
+  }
+  .field:focus { border-color: var(--accent); }
+
+  /* Parts list row */
+  .part-row {
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 8px; border-radius: 5px; cursor: pointer;
+    border: 1px solid transparent; margin-bottom: 3px;
+  }
+  .part-row:hover { background: var(--surface-2); }
+  .part-row.active { background: rgba(0, 184, 177, 0.12); border-color: var(--accent); }
+  .part-id { font-family: var(--font-mono); font-weight: 700; font-size: 12px; min-width: 64px; }
+  .part-val { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .st-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+
+  /* Inspector */
+  .insp-title { font-size: 16px; font-weight: 700; font-family: var(--font-mono); color: var(--accent); }
+  .insp-sub { font-size: 12px; color: var(--ink); margin-top: 2px; font-weight: 500; }
+  .kv-grid {
+    display: grid; grid-template-columns: 82px 1fr; gap: 4px 8px;
+    margin-top: 10px; font-size: 11.5px;
+    background: var(--bg); padding: 8px; border-radius: 6px; border: 1px solid var(--line);
+  }
+  .kv-k { color: var(--muted); }
+  .kv-v { color: var(--ink); font-family: var(--font-mono); word-break: break-word; }
+  .note-box {
+    margin-top: 10px; padding: 8px 10px;
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 6px; font-size: 11.5px; line-height: 1.45; color: #fde68a;
+  }
+  .note-box.info {
+    background: rgba(0, 184, 177, 0.07);
+    border-color: rgba(0, 184, 177, 0.25);
+    color: var(--ink);
+  }
+  .pin-table {
+    width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 10.8px;
+    font-family: var(--font-mono);
+  }
+  .pin-table th, .pin-table td {
+    border: 1px solid var(--line); padding: 4px 5px; text-align: left;
+  }
+  .pin-table th { background: var(--bg); color: var(--muted); }
+  .pin-table tr.suspect td { background: rgba(244, 63, 94, 0.1); }
+  .ref-img {
+    width: 100%; border-radius: 6px; border: 1px solid var(--line);
+    margin-top: 8px; cursor: pointer;
+  }
+
+  /* SVG interactive styling */
+  .comp-group { cursor: pointer; }
+  .comp-group:hover .comp-outline { stroke: #ffffff !important; stroke-width: 2.5px !important; }
+  .comp-group.selected .comp-outline { stroke: #00b8b1 !important; stroke-width: 3.5px !important; filter: drop-shadow(0 0 6px #00b8b1); }
+  .comp-label {
+    font-family: ui-monospace, monospace; font-weight: 700;
+    pointer-events: none; paint-order: stroke;
+    stroke: #070b0f; stroke-width: 3px; stroke-linejoin: round;
+  }
+
+  @keyframes pulseRing {
+    0%   { r: 10; opacity: 1; stroke-width: 3.5; }
+    100% { r: 34; opacity: 0; stroke-width: 1; }
+  }
+  .pulse-ring { animation: pulseRing 1.4s ease-out infinite; }
+
+  .toast {
+    position: fixed; bottom: 38px; left: 50%; transform: translateX(-50%);
+    background: #161b22; color: var(--ink); border: 1px solid var(--accent);
+    padding: 7px 14px; border-radius: 6px; font-size: 12px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.5); z-index: 400;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+
+  .progress-wrap {
+    margin-bottom: 10px; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 6px; padding: 8px 10px;
+  }
+  .progress-bar {
+    height: 6px; background: var(--surface-2); border-radius: 4px; overflow: hidden; margin-top: 5px;
+  }
+  .progress-fill { height: 100%; background: var(--accent); transition: width 0.25s; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Shark UR2360EE — Virtual 2D Board Model</span>
+    </div>
+    <span class="sub-tag">SNLDAREZPLM021</span>
+    <div class="hdr-sep"></div>
+
+    <div class="seg-group" id="viewModeGroup">
+      <button class="seg-btn active" data-mode="cad">Top CAD</button>
+      <button class="seg-btn" data-mode="cad_photo">Top + Photo</button>
+      <button class="seg-btn" data-mode="top_backlit">Top Backlit</button>
+      <button class="seg-btn" data-mode="xray">X-Ray</button>
+      <button class="seg-btn" data-mode="bottom_photo">Bot + Photo</button>
+      <button class="seg-btn" data-mode="bottom_backlit">Bot Backlit</button>
+      <button class="seg-btn" data-mode="bottom_cad">Bot CAD</button>
+    </div>
+
+    <div class="hdr-search">
+      <input class="search-input" id="searchBox" placeholder="Find Q2702, TP2747, 7R50..." />
+      <button class="btn" id="btnEditMode">Edit Parts</button>
+      <button class="btn" id="btnEditBoard">Edit Board</button>
+      <button class="btn" id="btnEditTraces">Draw Traces</button>
+      <button class="btn" id="btnAddPart" style="display:none">+ Add Part</button>
+      <button class="btn" id="btnAddHole" style="display:none">+ Add Hole</button>
+      <button class="btn" id="btnUndoEdit" style="display:none">Undo</button>
+      <button class="btn" id="btnExportMd">Export Log (.md)</button>
+      <a class="btn btn-primary" href="/3d" style="text-decoration:none">3D Model</a>
+      <button class="btn btn-primary" id="btnResetView">Fit Board</button>
+    </div>
+  </header>
+
+  <!-- BODY -->
+  <div class="app-body">
+    <!-- LEFT SIDEBAR -->
+    <aside class="pane">
+      <div class="pane-tabs">
+        <button class="pane-tab active" data-ltab="probes">Probe Plan (7)</button>
+        <button class="pane-tab" data-ltab="parts" id="partsTabBtn">All Parts</button>
+      </div>
+      <div class="pane-scroll" id="leftContent"></div>
+    </aside>
+
+    <!-- CENTER 2D BOARD VIEWPORT -->
+    <main class="viewport-wrap">
+      <div class="edit-banner" id="editBanner">
+        <strong>EDIT LAYOUT MODE</strong>
+        <span>Drag any part to move &middot; Drag teal corners to resize &middot; Drag top dot to rotate (Shift = 5&deg; snap) &middot; Arrows nudge (Shift = 10px) &middot; Auto-saves to board_data.json</span>
+      </div>
+      <div class="toolbar-bar">
+        <button class="zbtn" id="btnAllOn" title="Show all layers">All On</button>
+        <button class="zbtn" id="btnAllOff" title="Hide all layers">All Off</button>
+        <span class="chip-pill on" data-layer="module"><span class="dot" style="background:#94a3b8"></span>Modules</span>
+        <span class="chip-pill on" data-layer="ic"><span class="dot" style="background:#8c6bf7"></span>ICs</span>
+        <span class="chip-pill on" data-layer="transistor"><span class="dot" style="background:#f43f5e"></span>Transistors</span>
+        <span class="chip-pill on" data-layer="capacitor"><span class="dot" style="background:#38bdf8"></span>Caps</span>
+        <span class="chip-pill on" data-layer="resistor"><span class="dot" style="background:#fbbf24"></span>Resistors</span>
+        <span class="chip-pill on" data-layer="diode"><span class="dot" style="background:#c084fc"></span>Diodes</span>
+        <span class="chip-pill on" data-layer="inductor"><span class="dot" style="background:#a78bfa"></span>Inductors</span>
+        <span class="chip-pill on" data-layer="connector"><span class="dot" style="background:#e2e8f0"></span>Connectors</span>
+        <span class="chip-pill on" data-layer="misc"><span class="dot" style="background:#34d399"></span>Sw/LED</span>
+        <span class="chip-pill on" data-layer="testpoint"><span class="dot" style="background:#fb923c"></span>Bottom TPs</span>
+        <span class="chip-pill on" data-layer="dnp"><span class="dot" style="background:transparent;border:1.5px dashed #94a3b8"></span>Empty/DNP</span>
+        <span class="chip-pill on" data-layer="traces"><span class="dot" style="background:#00b8b1"></span>Named Nets</span>
+        <span class="chip-pill on" data-layer="copper"><span class="dot" style="background:#22d3ee"></span>All Copper</span>
+        <span class="chip-pill on" data-layer="labels"><span class="dot" style="background:#f8fafc"></span>Labels</span>
+        <span class="chip-pill on" data-layer="probes"><span class="dot" style="background:#fb7185"></span>Probes</span>
+
+        <div class="zoom-presets">
+          <button class="zbtn" data-preset="full">Full</button>
+          <button class="zbtn" data-preset="left_fault" style="border-color:rgba(244,63,94,0.6);color:#fda4af">Left Fault</button>
+          <button class="zbtn" data-preset="right_ref" style="border-color:rgba(16,185,129,0.5);color:#6ee7b7">Right Ref</button>
+          <button class="zbtn" data-preset="mcu">MCU &amp; AFE</button>
+          <button class="zbtn" data-preset="power">Power</button>
+        </div>
+      </div>
+
+      <div class="svg-stage" id="svgStage">
+        <div class="opacity-hud" id="opacityHud">
+          <span>Photo</span>
+          <input type="range" id="photoOpacity" min="0" max="100" value="0" />
+          <span id="photoOpacityVal">0%</span>
+        </div>
+        <svg id="boardSvg" viewBox="0 0 2020 950" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+
+      <!-- LIVE SERIES CHAIN SCHEMATIC BAR -->
+      <div class="chain-strip">
+        <span class="chain-title">Left 3-LED Series Chain:</span>
+        <span class="chain-node ok" data-jump="C2505">+VBAT (16.3V)</span>
+        <span class="chain-arrow">&rarr;</span>
+        <span class="chain-node ok" data-jump="J2704">J2704-4 (16.0V)</span>
+        <span class="chain-arrow">&rarr;</span>
+        <span class="chain-node led" data-jump="J2704">[Front Cliff IR]</span>
+        <span class="chain-arrow">&rarr;</span>
+        <span class="chain-node suspect" data-jump="TP2513">J2704-3 &rarr; J2703-8 (TP2513/2731)</span>
+        <span class="chain-arrow">&rarr;</span>
+        <span class="chain-node led" data-jump="J2703">[Wall IR PCB]</span>
+        <span class="chain-arrow">&rarr;</span>
+        <span class="chain-node suspect" data-jump="TP2727">J2703-7 &rarr; J2703-4 (TP2727/2726)</span>
+        <span class="chain-arrow">&rarr;</span>
+        <span class="chain-node led" data-jump="J2703">[Side Cliff IR]</span>
+        <span class="chain-arrow">&rarr;</span>
+        <span class="chain-node suspect" data-jump="TP2713">J2703-3 &rarr; Q2702 Tab (TP2713/2747)</span>
+        <span class="chain-arrow">&rarr;</span>
+        <span class="chain-node suspect" data-jump="Q2702">Q2702 Sink (0.4V!)</span>
+        <span class="chain-arrow">&rarr;</span>
+        <span class="chain-node ok" data-jump="R2750">7R50||7R50 (3.5&Omega;)</span>
+        <span class="chain-arrow">&rarr;</span>
+        <span class="chain-node ok" data-jump="TP27">GND</span>
+      </div>
+    </main>
+
+    <!-- RIGHT INSPECTOR -->
+    <aside class="pane pane-right">
+      <div class="pane-tabs">
+        <button class="pane-tab active" style="cursor:default">Component Inspector &amp; Reading Log</button>
+      </div>
+      <div class="pane-scroll" id="inspectorContent"></div>
+    </aside>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="app-footer">
+    <span id="footStatus">Loaded Shark UR2360EE board model</span>
+    <span id="footZoom">Zoom: 100%</span>
+    <span id="footCoords">XY: --, --</span>
+    <span class="right">Wheel: Zoom &middot; Drag: Pan &middot; Click any part or test to highlight</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SVG_NS = "http://www.w3.org/2000/svg";
+const BOARD_H = 950;
+let DATA = null;
+let COPPER = [];
+let LOG = { tests: {}, components: {} };
+let state = {
+  viewMode: "cad",
+  photoOpacity: 0,
+  leftTab: "probes",
+  selectedComp: "Q2702",
+  selectedHole: null,
+  selectedTrace: null,
+  selectedTest: "T1",
+  search: "",
+  editMode: false,
+  editBoardMode: false,
+  editTraceMode: false,
+  drawingPts: [],
+  undoStack: [],
+  layers: {
+    module: true, ic: true, transistor: true, capacitor: true, resistor: true,
+    diode: true, inductor: true, connector: true, misc: true,
+    testpoint: true, dnp: true, traces: true, copper: true, labels: true, probes: true
+  },
+  vb: { x: 0, y: 0, w: 2020, h: 950 }
+};
+
+function isBottomView() {
+  return state.viewMode === "bottom_photo" || state.viewMode === "bottom_backlit" || state.viewMode === "bottom_cad";
+}
+function toDisplayY(by) { return isBottomView() ? (BOARD_H - by) : by; }
+function toBoardY(dy)   { return isBottomView() ? (BOARD_H - dy) : dy; }
+function toDisplayRot(r){ return isBottomView() ? -(r || 0) : (r || 0); }
+function toBoardRot(dr) { return isBottomView() ? -(dr || 0) : (dr || 0); }
+
+function pushUndo() {
+  state.undoStack.push(JSON.stringify({
+    components: DATA.components,
+    outline: DATA.board.outline,
+    holes: DATA.board.holes
+  }));
+  if (state.undoStack.length > 40) state.undoStack.shift();
+}
+
+let _saveTimer = null;
+async function saveBoardLayout(immediate = false) {
+  const doSave = async () => {
+    const r = await fetch("/api/board/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        components: DATA.components,
+        traces: DATA.traces,
+        outline: DATA.board.outline,
+        holes: DATA.board.holes
+      })
+    });
+    const j = await r.json();
+    if (j.ok) {
+      document.getElementById("footStatus").textContent = `Saved (${j.count} parts, ${j.outline_pts} edge pts, ${j.holes} holes) to board_data.json`;
+    }
+  };
+  clearTimeout(_saveTimer);
+  if (immediate) await doSave();
+  else _saveTimer = setTimeout(doSave, 220);
+}
+
+function getConnectorPinSpec(c) {
+  let rows = Number(c.pin_rows) || 0;
+  let total = Number(c.pin_count) || 0;
+  if (!total && c.pins && c.pins.length) total = c.pins.length;
+  if (!total) {
+    const txt = `${c.pkg || ""} ${c.val || ""} ${c.name || ""}`;
+    const m2 = txt.match(/(\d+)\s*x\s*(\d+)/i);
+    if (m2) { rows = rows || Number(m2[1]); total = Number(m2[1]) * Number(m2[2]); }
+    else {
+      const m1 = txt.match(/(\d+)\s*[- ]?(?:pin|hole)/i);
+      if (m1) total = Number(m1[1]);
+    }
+  }
+  if (!rows) rows = (c.id === "J2001") ? 2 : 1;
+  if (!total) total = 4;
+  return { total: Math.max(1, total), rows: Math.max(1, Math.min(2, rows)) };
+}
+
+function normalizeOpenOutline(outline) {
+  if (!outline || outline.length < 3) return outline || [];
+  const first = outline[0], last = outline[outline.length - 1];
+  if (first[0] === last[0] && first[1] === last[1]) return outline.slice(0, -1);
+  return outline.slice();
+}
+
+function clientToBoard(clientX, clientY) {
+  const svg = document.getElementById("boardSvg");
+  const rect = svg.getBoundingClientRect();
+  return {
+    x: state.vb.x + ((clientX - rect.left) / rect.width) * state.vb.w,
+    y: state.vb.y + ((clientY - rect.top) / rect.height) * state.vb.h
+  };
+}
+
+function el(tag, attrs = {}, parent = null) {
+  const n = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove("show"), 2400);
+}
+
+function effectiveStatus(comp) {
+  const logged = LOG.components?.[comp.id]?.status;
+  return logged || comp.status || "untested";
+}
+
+function statusColor(st) {
+  switch (st) {
+    case "fault_found":   return "#f43f5e";
+    case "fault_suspect": return "#f43f5e";
+    case "corroded":      return "#fb923c";
+    case "ok":            return "#10b981";
+    case "pass":          return "#10b981";
+    default:              return "#64748b";
+  }
+}
+
+function catToLayer(cat) {
+  if (cat === "module") return "module";
+  if (cat === "ic") return "ic";
+  if (cat === "transistor") return "transistor";
+  if (cat === "capacitor") return "capacitor";
+  if (cat === "resistor") return "resistor";
+  if (cat === "diode") return "diode";
+  if (cat === "inductor") return "inductor";
+  if (cat === "connector") return "connector";
+  if (cat === "switch" || cat === "led") return "misc";
+  if (cat === "testpoint") return "testpoint";
+  return "ic";
+}
+
+// Smooth zoom-adaptive scale factor for labels, stroke widths, and edit handles
+// At full board (vb.w = 2020), scale = 1.0; zoomed in deeply, text & handles shrink proportionally
+// in board coordinates so they stay crisp and compact on screen without covering nearby SMD parts!
+function zoomUiScale() {
+  return Math.max(0.08, Math.min(1.15, state.vb.w / 1450));
+}
+
+async function init() {
+  const [res, cres] = await Promise.all([fetch("/api/data"), fetch("/api/copper")]);
+  const json = await res.json();
+  const cjson = await cres.json();
+  DATA = json.board;
+  COPPER = cjson.polylines || [];
+  LOG = json.log || { tests: {}, components: {} };
+  bindControls();
+  renderAll();
+  selectTest("T1", false);
+}
+
+function bindControls() {
+  document.querySelectorAll("#viewModeGroup .seg-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const wasBottom = isBottomView();
+      document.querySelectorAll("#viewModeGroup .seg-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.viewMode = btn.dataset.mode;
+      const nowBottom = isBottomView();
+      const slider = document.getElementById("photoOpacity");
+      if (state.viewMode === "cad" || state.viewMode === "bottom_cad") { state.photoOpacity = 0; slider.value = 0; }
+      else if (state.viewMode === "cad_photo") { state.photoOpacity = 55; slider.value = 55; }
+      else if (state.viewMode === "top_backlit") { state.photoOpacity = 85; slider.value = 85; }
+      else if (state.viewMode === "xray") { state.photoOpacity = 55; slider.value = 55; }
+      else if (state.viewMode === "bottom_photo") { state.photoOpacity = 85; slider.value = 85; }
+      else if (state.viewMode === "bottom_backlit") { state.photoOpacity = 90; slider.value = 90; }
+      document.getElementById("photoOpacityVal").textContent = state.photoOpacity + "%";
+      // Flip current viewBox vertically when switching between Top and Bottom so you stay zoomed on the exact same spot!
+      if (wasBottom !== nowBottom) {
+        state.vb.y = BOARD_H - (state.vb.y + state.vb.h);
+      }
+      renderAll();
+    });
+  });
+
+  document.getElementById("photoOpacity").addEventListener("input", e => {
+    state.photoOpacity = Number(e.target.value);
+    document.getElementById("photoOpacityVal").textContent = state.photoOpacity + "%";
+    renderBoard();
+  });
+
+  document.querySelectorAll(".pane-tab[data-ltab]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".pane-tab[data-ltab]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.leftTab = btn.dataset.ltab;
+      renderLeft();
+    });
+  });
+
+  document.querySelectorAll(".chip-pill[data-layer]").forEach(p => {
+    p.addEventListener("click", () => {
+      const k = p.dataset.layer;
+      state.layers[k] = !state.layers[k];
+      p.classList.toggle("on", state.layers[k]);
+      renderBoard();
+    });
+  });
+
+  document.getElementById("btnAllOn").addEventListener("click", () => {
+    Object.keys(state.layers).forEach(k => state.layers[k] = true);
+    document.querySelectorAll(".chip-pill[data-layer]").forEach(p => p.classList.add("on"));
+    renderBoard();
+  });
+
+  document.getElementById("btnAllOff").addEventListener("click", () => {
+    Object.keys(state.layers).forEach(k => state.layers[k] = false);
+    document.querySelectorAll(".chip-pill[data-layer]").forEach(p => p.classList.remove("on"));
+    renderBoard();
+  });
+
+  const presets = {
+    full:       { x: 0, y: 0, w: 2020, h: 950 },
+    left_fault: { x: 10, y: 310, w: 460, h: 350 },
+    right_ref:  { x: 1520, y: 340, w: 430, h: 350 },
+    mcu:        { x: 1320, y: 180, w: 450, h: 360 },
+    power:      { x: 180, y: 120, w: 580, h: 460 }
+  };
+  document.querySelectorAll(".zbtn[data-preset]").forEach(b => {
+    b.addEventListener("click", () => {
+      const p = presets[b.dataset.preset];
+      if (p) {
+        const y = isBottomView() ? (BOARD_H - (p.y + p.h)) : p.y;
+        setViewBox({ x: p.x, y, w: p.w, h: p.h });
+      }
+      if (b.dataset.preset === "left_fault") toast("Focused Left Fault & Corrosion Zone");
+    });
+  });
+
+  document.getElementById("btnResetView").addEventListener("click", () => setViewBox(presets.full));
+
+  document.querySelectorAll(".chain-node[data-jump]").forEach(n => {
+    n.addEventListener("click", () => {
+      const id = n.dataset.jump;
+      selectComp(id, true);
+    });
+  });
+
+  document.getElementById("searchBox").addEventListener("input", e => {
+    state.search = e.target.value.trim().toLowerCase();
+    if (state.search) {
+      const hit = DATA.components.find(c =>
+        c.id.toLowerCase().includes(state.search) ||
+        c.name.toLowerCase().includes(state.search) ||
+        (c.val || "").toLowerCase().includes(state.search)
+      );
+      if (hit) {
+        selectComp(hit.id, true);
+      }
+    }
+    if (state.leftTab === "parts") renderLeft();
+  });
+
+  document.getElementById("btnExportMd").addEventListener("click", async () => {
+    const r = await fetch("/api/export-md", { method: "POST", body: "{}" });
+    const j = await r.json();
+    if (j.ok) toast("Saved bench_log_export.md!");
+  });
+
+  function syncEditChrome() {
+    const btnP = document.getElementById("btnEditMode");
+    const btnB = document.getElementById("btnEditBoard");
+    const btnT = document.getElementById("btnEditTraces");
+    const banner = document.getElementById("editBanner");
+    btnP.classList.toggle("btn-edit-on", state.editMode);
+    btnP.textContent = state.editMode ? "Editing Parts (ON)" : "Edit Parts";
+    btnB.classList.toggle("btn-board-on", state.editBoardMode);
+    btnB.textContent = state.editBoardMode ? "Editing Board (ON)" : "Edit Board";
+    btnT.classList.toggle("btn-trace-on", state.editTraceMode);
+    btnT.textContent = state.editTraceMode ? "Drawing Traces (ON)" : "Draw Traces";
+    document.getElementById("btnAddPart").style.display = state.editMode ? "" : "none";
+    document.getElementById("btnAddHole").style.display = state.editBoardMode ? "" : "none";
+    document.getElementById("btnUndoEdit").style.display = (state.editMode || state.editBoardMode || state.editTraceMode) ? "" : "none";
+
+    banner.classList.toggle("show", state.editMode || state.editBoardMode || state.editTraceMode);
+    banner.classList.toggle("board-mode", state.editBoardMode);
+    banner.classList.toggle("trace-mode", state.editTraceMode);
+    if (state.editTraceMode) {
+      banner.innerHTML = `<strong>DRAW TRACES MODE</strong> <span>Click along any backlit copper trace to add points &middot; <b>Double-click</b> or press <b>Enter</b> to save trace &middot; <b>Esc</b> cancels &middot; Click any existing trace to edit or delete</span>`;
+    } else if (state.editBoardMode) {
+      banner.innerHTML = `<strong>EDIT BOARD MODE</strong> <span>Drag green corner vertices to reshape PCB edge &middot; Click <b>+</b> midpoints to insert a corner &middot; Alt+Click a vertex to delete &middot; Drag yellow holes to move or click to resize &middot; Auto-saves</span>`;
+    } else if (state.editMode) {
+      banner.innerHTML = `<strong>EDIT PARTS MODE</strong> <span>Drag any part to move &middot; Drag purple corners to resize &middot; Drag teal top dot to rotate (Shift = 5&deg;) &middot; Arrows nudge (Shift = 10px) &middot; Auto-saves</span>`;
+    }
+    if ((state.editMode || state.editBoardMode) && state.photoOpacity === 0) {
+      state.photoOpacity = isBottomView() ? 80 : 55;
+      if (state.viewMode === "cad") state.viewMode = "cad_photo";
+      if (state.viewMode === "bottom_cad") state.viewMode = "bottom_photo";
+      document.getElementById("photoOpacity").value = state.photoOpacity;
+      document.getElementById("photoOpacityVal").textContent = state.photoOpacity + "%";
+      document.querySelectorAll("#viewModeGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === state.viewMode));
+    }
+  }
+
+  // Edit Parts Mode toggle
+  document.getElementById("btnEditMode").addEventListener("click", () => {
+    state.editMode = !state.editMode;
+    if (state.editMode) { state.editBoardMode = false; state.editTraceMode = false; state.drawingPts = []; state.selectedHole = null; }
+    syncEditChrome();
+    toast(state.editMode ? "Edit Parts ON" : "Edit Parts OFF");
+    renderAll();
+  });
+
+  // Edit Board Mode toggle
+  document.getElementById("btnEditBoard").addEventListener("click", () => {
+    state.editBoardMode = !state.editBoardMode;
+    if (state.editBoardMode) {
+      state.editMode = false; state.editTraceMode = false; state.drawingPts = [];
+      DATA.board.outline = normalizeOpenOutline(DATA.board.outline);
+    } else {
+      state.selectedHole = null;
+    }
+    syncEditChrome();
+    toast(state.editBoardMode ? "Edit Board ON — drag outline vertices & mounting holes" : "Edit Board OFF");
+    renderAll();
+  });
+
+  // Draw Traces Mode toggle
+  document.getElementById("btnEditTraces").addEventListener("click", () => {
+    state.editTraceMode = !state.editTraceMode;
+    if (state.editTraceMode) {
+      state.editMode = false; state.editBoardMode = false; state.selectedHole = null;
+      if (state.photoOpacity === 0) {
+        state.viewMode = isBottomView() ? "bottom_backlit" : "top_backlit";
+        state.photoOpacity = 85;
+        document.getElementById("photoOpacity").value = 85;
+        document.getElementById("photoOpacityVal").textContent = "85%";
+        document.querySelectorAll("#viewModeGroup .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === state.viewMode));
+      }
+    } else {
+      state.drawingPts = [];
+    }
+    syncEditChrome();
+    toast(state.editTraceMode ? "Draw Traces ON — click points along backlit copper, Enter/Double-click to save" : "Draw Traces OFF");
+    renderAll();
+  });
+
+  async function finishDrawingTrace() {
+    if (state.drawingPts.length < 2) { state.drawingPts = []; renderBoard(); return; }
+    const tid = `NET_${DATA.traces.length + 1}`;
+    const nodes = [];
+    DATA.components.forEach(c => {
+      if (state.drawingPts.some(p => Math.hypot(c.x - p[0], c.y - p[1]) < Math.max(c.w, c.h) * 0.65 + 10)) {
+        nodes.push(c.id);
+      }
+    });
+    DATA.traces.push({
+      id: tid, group: "Custom Trace", layer: isBottomView() ? "bottom" : "top",
+      label: nodes.length ? `${tid}: ${nodes.slice(0, 4).join(" <-> ")}` : `${tid} (Traced Line)`,
+      color: "#00b8b1", dashed: false, nodes, points: state.drawingPts.slice()
+    });
+    state.selectedTrace = tid;
+    state.drawingPts = [];
+    await saveBoardLayout(true);
+    toast(`Saved trace ${tid} (${nodes.length} connected parts)`);
+    renderAll();
+  }
+
+  document.getElementById("btnAddHole").addEventListener("click", () => {
+    pushUndo();
+    const cx = Math.round(state.vb.x + state.vb.w / 2);
+    const cy = Math.round(toBoardY(state.vb.y + state.vb.h / 2));
+    const id = `H${DATA.board.holes.length + 1}`;
+    DATA.board.holes.push({ id, x: cx, y: cy, r: 22, label: `Hole ${id}` });
+    state.selectedHole = id;
+    saveBoardLayout(true);
+    toast(`Added mounting hole ${id}`);
+    renderAll();
+  });
+
+  document.getElementById("btnAddPart").addEventListener("click", () => {
+    pushUndo();
+    const cx = Math.round(state.vb.x + state.vb.w / 2);
+    const cy = Math.round(toBoardY(state.vb.y + state.vb.h / 2));
+    const idx = DATA.components.length + 1;
+    const onBot = isBottomView();
+    const id = onBot ? `TP_NEW_${idx}` : `NEW_${idx}`;
+    DATA.components.push(onBot ? {
+      id, name: "Bottom Test Pad", cat: "testpoint", side: "bottom",
+      pkg: "Test Pad", val: "TP", block: "Bottom Side", status: "untested",
+      x: cx, y: cy, w: 16, h: 16, rot: 0, notes: "Added in Bottom view."
+    } : {
+      id, name: "Custom Component", cat: "resistor", side: "top",
+      pkg: "0402/0603", val: "SMD Resistor", block: "Custom", status: "untested",
+      x: cx, y: cy, w: 8, h: 14, rot: 0, notes: "Added in Edit Parts mode."
+    });
+    state.selectedComp = id;
+    saveBoardLayout(true);
+    toast(`Added ${id} (${onBot ? "bottom" : "top"}) at (${cx}, ${cy})`);
+    renderAll();
+  });
+
+  document.getElementById("btnUndoEdit").addEventListener("click", async () => {
+    if (!state.undoStack.length) { toast("Nothing to undo"); return; }
+    const snap = JSON.parse(state.undoStack.pop());
+    if (Array.isArray(snap)) {
+      DATA.components = snap;
+    } else {
+      DATA.components = snap.components;
+      DATA.board.outline = snap.outline;
+      DATA.board.holes = snap.holes;
+    }
+    await saveBoardLayout(true);
+    toast("Undid last edit");
+    renderAll();
+  });
+
+  // Keyboard nudge / rotate / undo / finish trace
+  window.addEventListener("keydown", e => {
+    if (state.editTraceMode) {
+      if (e.key === "Enter") { e.preventDefault(); finishDrawingTrace(); return; }
+      if (e.key === "Escape") { state.drawingPts = []; renderBoard(); return; }
+    }
+    if (!state.editMode && !state.editBoardMode) return;
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      document.getElementById("btnUndoEdit").click();
+      return;
+    }
+    const ySign = isBottomView() ? -1 : 1;
+    if (state.editBoardMode && state.selectedHole) {
+      const h = DATA.board.holes.find(x => x.id === state.selectedHole);
+      if (!h) return;
+      const step = e.shiftKey ? 10 : 1;
+      let changed = false;
+      if (e.key === "ArrowLeft")  { pushUndo(); h.x -= step; changed = true; }
+      if (e.key === "ArrowRight") { pushUndo(); h.x += step; changed = true; }
+      if (e.key === "ArrowUp")    { pushUndo(); h.y -= step * ySign; changed = true; }
+      if (e.key === "ArrowDown")  { pushUndo(); h.y += step * ySign; changed = true; }
+      if (changed) { e.preventDefault(); renderBoard(); renderInspector(); saveBoardLayout(false); }
+      return;
+    }
+    if (!state.editMode) return;
+    const c = DATA.components.find(x => x.id === state.selectedComp);
+    if (!c) return;
+    const step = e.shiftKey ? 10 : 1;
+    let changed = false;
+    if (e.key === "ArrowLeft")  { pushUndo(); c.x -= step; changed = true; }
+    if (e.key === "ArrowRight") { pushUndo(); c.x += step; changed = true; }
+    if (e.key === "ArrowUp")    { pushUndo(); c.y -= step * ySign; changed = true; }
+    if (e.key === "ArrowDown")  { pushUndo(); c.y += step * ySign; changed = true; }
+    if (e.key === "[")          { pushUndo(); c.rot = (c.rot || 0) - (e.shiftKey ? 15 : 1) * ySign; changed = true; }
+    if (e.key === "]")          { pushUndo(); c.rot = (c.rot || 0) + (e.shiftKey ? 15 : 1) * ySign; changed = true; }
+    if (changed) {
+      e.preventDefault();
+      renderBoard();
+      renderInspector();
+      saveBoardLayout(false);
+    }
+  });
+
+  // Pan, Zoom, AND Edit-Mode Drag / Resize / Rotate / Board Vertex & Hole Drag on SVG
+  const stage = document.getElementById("svgStage");
+  const svg = document.getElementById("boardSvg");
+  let dragging = false, startClient = null, startVb = null;
+  let editDrag = null; // { mode: 'move'|'resize'|'rotate'|'vertex'|'hole', ... }
+
+  window._startEditDrag = (mode, comp, e, corner = null) => {
+    e.stopPropagation();
+    pushUndo();
+    editDrag = {
+      mode, comp, corner,
+      startPt: clientToBoard(e.clientX, e.clientY),
+      orig: { x: comp.x, y: comp.y, w: comp.w, h: comp.h, rot: comp.rot || 0 }
+    };
+  };
+
+  window._startBoardDrag = (mode, target, e) => {
+    e.stopPropagation();
+    pushUndo();
+    if (mode === "vertex") {
+      const idx = target;
+      const pts = normalizeOpenOutline(DATA.board.outline);
+      DATA.board.outline = pts;
+      editDrag = {
+        mode: "vertex", idx,
+        startPt: clientToBoard(e.clientX, e.clientY),
+        orig: { x: pts[idx][0], y: pts[idx][1] }
+      };
+    } else if (mode === "hole") {
+      state.selectedHole = target.id;
+      editDrag = {
+        mode: "hole", hole: target,
+        startPt: clientToBoard(e.clientX, e.clientY),
+        orig: { x: target.x, y: target.y }
+      };
+      renderInspector();
+    }
+  };
+
+  stage.addEventListener("wheel", e => {
+    e.preventDefault();
+    const rect = svg.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) / rect.width;
+    const my = (e.clientY - rect.top) / rect.height;
+    const factor = e.deltaY > 0 ? 1.18 : 0.84;
+    // Allow deep macro zoom down to 35 board units (~5700% zoom) so tiny SOT-23 / 0402 parts fill the viewport
+    const nw = Math.max(35, Math.min(2600, state.vb.w * factor));
+    const nh = nw * (950 / 2020);
+    const nx = state.vb.x + (state.vb.w - nw) * mx;
+    const ny = state.vb.y + (state.vb.h - nh) * my;
+    setViewBox({ x: nx, y: ny, w: nw, h: nh }, true);
+  }, { passive: false });
+
+  stage.addEventListener("mousedown", e => {
+    if (e.button !== 0 || e.target.closest(".opacity-hud") || editDrag) return;
+    if (state.editTraceMode && !e.shiftKey) {
+      const pt = clientToBoard(e.clientX, e.clientY);
+      state.drawingPts.push([Math.round(pt.x), Math.round(toBoardY(pt.y))]);
+      renderBoard();
+      return;
+    }
+    dragging = true;
+    startClient = { x: e.clientX, y: e.clientY };
+    startVb = { ...state.vb };
+  });
+
+  stage.addEventListener("dblclick", e => {
+    if (state.editTraceMode && state.drawingPts.length >= 2) {
+      e.preventDefault();
+      finishDrawingTrace();
+    }
+  });
+
+  window.addEventListener("mousemove", e => {
+    const rect = svg.getBoundingClientRect();
+    if (rect.width > 0) {
+      const bx = Math.round(state.vb.x + ((e.clientX - rect.left) / rect.width) * state.vb.w);
+      const by = Math.round(state.vb.y + ((e.clientY - rect.top) / rect.height) * state.vb.h);
+      if (bx >= 0 && bx <= 2020 && by >= 0 && by <= 950) {
+        document.getElementById("footCoords").textContent = `XY: ${bx}, ${by}`;
+      }
+    }
+    if (editDrag) {
+      const pt = clientToBoard(e.clientX, e.clientY);
+      const ySign = isBottomView() ? -1 : 1;
+      if (editDrag.mode === "vertex") {
+        DATA.board.outline[editDrag.idx] = [
+          Math.round(editDrag.orig.x + (pt.x - editDrag.startPt.x)),
+          Math.round(editDrag.orig.y + (pt.y - editDrag.startPt.y) * ySign)
+        ];
+        renderBoard();
+        return;
+      }
+      if (editDrag.mode === "hole") {
+        editDrag.hole.x = Math.round(editDrag.orig.x + (pt.x - editDrag.startPt.x));
+        editDrag.hole.y = Math.round(editDrag.orig.y + (pt.y - editDrag.startPt.y) * ySign);
+        renderBoard();
+        const hx = document.getElementById("hl_x");
+        if (hx) { hx.value = editDrag.hole.x; document.getElementById("hl_y").value = editDrag.hole.y; }
+        return;
+      }
+      const c = editDrag.comp;
+      if (editDrag.mode === "move") {
+        c.x = Math.round(editDrag.orig.x + (pt.x - editDrag.startPt.x));
+        c.y = Math.round(editDrag.orig.y + (pt.y - editDrag.startPt.y) * ySign);
+      } else if (editDrag.mode === "resize") {
+        // Transform pointer into component's local rotated frame
+        const rad = -(toDisplayRot(editDrag.orig.rot) * Math.PI) / 180;
+        const dx = pt.x - editDrag.orig.x;
+        const dy = pt.y - toDisplayY(editDrag.orig.y);
+        const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+        const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+        c.w = Math.max(8, Math.round(Math.abs(lx) * 2));
+        c.h = Math.max(8, Math.round(Math.abs(ly) * 2));
+      } else if (editDrag.mode === "rotate") {
+        let ang = (Math.atan2(pt.y - toDisplayY(c.y), pt.x - c.x) * 180) / Math.PI + 90;
+        if (e.shiftKey) ang = Math.round(ang / 5) * 5;
+        else ang = Math.round(ang);
+        c.rot = toBoardRot(ang);
+      }
+      renderBoard();
+      const fx = document.getElementById("ed_x");
+      if (fx) {
+        fx.value = c.x;
+        document.getElementById("ed_y").value = c.y;
+        document.getElementById("ed_w").value = c.w;
+        document.getElementById("ed_h").value = c.h;
+        document.getElementById("ed_rot").value = c.rot || 0;
+      }
+      return;
+    }
+    if (!dragging) return;
+    const dx = ((e.clientX - startClient.x) / rect.width) * startVb.w;
+    const dy = ((e.clientY - startClient.y) / rect.height) * startVb.h;
+    setViewBox({ x: startVb.x - dx, y: startVb.y - dy, w: startVb.w, h: startVb.h });
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (editDrag) {
+      editDrag = null;
+      saveBoardLayout(true);
+      renderInspector();
+    }
+    dragging = false;
+  });
+}
+
+let _zoomRenderTimer = null;
+function setViewBox(vb, isZooming = false) {
+  const zoomChanged = Math.abs(vb.w - state.vb.w) > 0.5;
+  state.vb = { ...vb };
+  const svg = document.getElementById("boardSvg");
+  svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  const pct = Math.round((2020 / vb.w) * 100);
+  document.getElementById("footZoom").textContent = `Zoom: ${pct}%`;
+  // Rescale labels & handles smoothly whenever zoom level changes
+  if (zoomChanged && DATA) {
+    if (isZooming) {
+      updateScaledElements();
+      clearTimeout(_zoomRenderTimer);
+      _zoomRenderTimer = setTimeout(() => renderBoard(), 90);
+    } else {
+      renderBoard();
+    }
+  }
+}
+
+function updateScaledElements() {
+  const s = zoomUiScale();
+  document.querySelectorAll("#boardSvg text.comp-label[data-base-fs]").forEach(t => {
+    const base = Number(t.dataset.baseFs);
+    const fs = base * s;
+    t.setAttribute("font-size", fs.toFixed(2));
+    t.style.strokeWidth = Math.max(0.4, 2.4 * s).toFixed(2) + "px";
+  });
+}
+
+function zoomToComponent(comp) {
+  const w = Math.max(110, Math.max(comp.w, comp.h) * 5.2);
+  const h = w * (950 / 2020);
+  setViewBox({ x: comp.x - w / 2, y: toDisplayY(comp.y) - h / 2, w, h });
+}
+
+function selectComp(id, zoom = false) {
+  state.selectedComp = id;
+  const comp = DATA.components.find(c => c.id === id);
+  if (comp && zoom) zoomToComponent(comp);
+  renderBoard();
+  renderInspector();
+  if (state.leftTab === "parts") renderLeft();
+}
+
+function selectTest(tid, zoom = true) {
+  state.selectedTest = tid;
+  const t = DATA.probe_tests.find(x => x.id === tid);
+  if (t) {
+    if (zoom && t.zoom) {
+      const aspect = 2020 / 950;
+      const w = Math.max(t.zoom.w, t.zoom.h * aspect);
+      const h = w / aspect;
+      const cx = t.zoom.x + t.zoom.w / 2;
+      const cy = toDisplayY(t.zoom.y + t.zoom.h / 2);
+      setViewBox({ x: cx - w / 2, y: cy - h / 2, w, h });
+    }
+    if (t.probe_red?.comp) state.selectedComp = t.probe_red.comp;
+  }
+  renderAll();
+}
+
+function renderAll() {
+  const ptb = document.getElementById("partsTabBtn");
+  if (ptb && DATA) ptb.textContent = `All Parts (${DATA.components.length})`;
+  renderBoard();
+  renderLeft();
+  renderInspector();
+}
+
+function drawFootprint(g, c) {
+  const st = effectiveStatus(c);
+  const sc = statusColor(st);
+  const hw = c.w / 2, hh = c.h / 2;
+
+  // Empty / Unpopulated (DNP) footprint: exposed bare solder pads + dashed outline, no component body!
+  if (c.dnp) {
+    // Dashed silkscreen courtyard
+    el("rect", {
+      x: -hw, y: -hh, width: c.w, height: c.h, rx: 2,
+      fill: "rgba(148, 163, 184, 0.06)",
+      stroke: "#94a3b8", "stroke-width": 1.3, "stroke-dasharray": "3 2",
+      class: "comp-outline"
+    }, g);
+    // Draw bare exposed pads matching the part's package style
+    if (c.cat === "transistor") {
+      if (c.pkg && c.pkg.includes("SOT-89")) {
+        el("rect", { x: -hw - 8, y: -10, width: 10, height: 20, rx: 1.5, fill: "#cbd5e1", opacity: 0.78 }, g);
+        [-11, 0, 11].forEach(ly => el("rect", { x: hw - 1, y: ly - 3, width: 8, height: 6, rx: 1, fill: "#cbd5e1", opacity: 0.78 }, g));
+      } else {
+        el("rect", { x: -hw + 2, y: -hh - 3, width: 5, height: 6, rx: 1, fill: "#cbd5e1", opacity: 0.78 }, g);
+        el("rect", { x: hw - 7, y: -hh - 3, width: 5, height: 6, rx: 1, fill: "#cbd5e1", opacity: 0.78 }, g);
+        el("rect", { x: -2.5, y: hh - 3, width: 5, height: 6, rx: 1, fill: "#cbd5e1", opacity: 0.78 }, g);
+      }
+    } else if (c.cat === "connector") {
+      const { total: nPins, rows: nRows } = getConnectorPinSpec(c);
+      const cols = Math.max(1, Math.ceil(nPins / nRows));
+      const vertical = c.h > c.w * 1.25;
+      const rev = c.pin1_side === "right";
+      const span = vertical ? Math.max(4, c.h - 14) : Math.max(4, c.w - 14);
+      const crossSpan = vertical ? Math.max(4, c.w * 0.44) : Math.max(4, c.h * 0.44);
+      const pinR = Math.max(1.8, Math.min(3.4, span / Math.max(1, cols) * 0.28));
+      for (let idx = 0; idx < nPins; idx++) {
+        const row = nRows === 2 ? Math.floor(idx / cols) : 0;
+        const col = nRows === 2 ? (idx % cols) : idx;
+        const t = cols === 1 ? 0.5 : (col / (cols - 1));
+        const along = rev ? (span / 2 - t * span) : (-span / 2 + t * span);
+        const across = nRows === 2 ? (row === 0 ? -crossSpan / 2 : crossSpan / 2) : 0;
+        el("circle", { cx: vertical ? across : along, cy: vertical ? along : across, r: pinR.toFixed(2), fill: "none", stroke: "#cbd5e1", "stroke-width": 1.6 }, g);
+      }
+    } else if (c.cat === "capacitor" && c.pkg && c.pkg.includes("Alum")) {
+      el("circle", { cx: 0, cy: 0, r: hw - 2, fill: "none", stroke: "#94a3b8", "stroke-width": 1.4, "stroke-dasharray": "4 3" }, g);
+      el("rect", { x: -hw + 2, y: -4, width: 8, height: 8, rx: 1, fill: "#cbd5e1", opacity: 0.75 }, g);
+      el("rect", { x: hw - 10, y: -4, width: 8, height: 8, rx: 1, fill: "#cbd5e1", opacity: 0.75 }, g);
+    } else {
+      // Standard 2-pad SMD footprint (R, C, ESD, Diode, Inductor): two bare silver end pads
+      const padH = Math.max(2.5, Math.min(5, c.h * 0.28));
+      el("rect", { x: -hw + 0.5, y: -hh + 0.5, width: Math.max(2, c.w - 1), height: padH, rx: 1, fill: "#cbd5e1", opacity: 0.8 }, g);
+      el("rect", { x: -hw + 0.5, y: hh - padH - 0.5, width: Math.max(2, c.w - 1), height: padH, rx: 1, fill: "#cbd5e1", opacity: 0.8 }, g);
+    }
+    // Subtle X across the empty body area
+    el("line", { x1: -hw + 2, y1: -hh + 2, x2: hw - 2, y2: hh - 2, stroke: "#94a3b8", "stroke-width": 0.9, opacity: 0.55 }, g);
+    el("line", { x1: hw - 2, y1: -hh + 2, x2: -hw + 2, y2: hh - 2, stroke: "#94a3b8", "stroke-width": 0.9, opacity: 0.55 }, g);
+    return;
+  }
+
+  if (c.cat === "module") {
+    el("rect", {
+      x: -hw, y: -hh, width: c.w, height: c.h, rx: 4,
+      fill: c.id === "U1000" ? "#26303d" : "#1f322c",
+      stroke: "#94a3b8", "stroke-width": 2, class: "comp-outline"
+    }, g);
+    // Shield inner rim
+    el("rect", {
+      x: -hw + 10, y: -hh + 10, width: c.w - 20, height: c.h - 20, rx: 2,
+      fill: "none", stroke: "#64748b", "stroke-width": 1, "stroke-dasharray": "4 3"
+    }, g);
+    // Castellated pads along left/bottom/right for U1000
+    if (c.id === "U1000") {
+      for (let i = 0; i < 15; i++) {
+        const py = -hh + 22 + i * ((c.h - 44) / 14);
+        el("rect", { x: -hw - 6, y: py - 4, width: 8, height: 8, fill: "#d4af37" }, g);
+        el("rect", { x: hw - 2, y: py - 4, width: 8, height: 8, fill: "#d4af37" }, g);
+      }
+      for (let i = 0; i < 15; i++) {
+        const px = -hw + 22 + i * ((c.w - 44) / 14);
+        el("rect", { x: px - 4, y: hh - 2, width: 8, height: 8, fill: "#d4af37" }, g);
+      }
+    }
+  } else if (c.cat === "ic") {
+    // Draw IC leads for LQFP / TSSOP / SOIC
+    if (c.id === "U2001") {
+      for (let i = 0; i < 25; i++) {
+        const off = -hw + 8 + i * ((c.w - 16) / 24);
+        el("rect", { x: off - 1.2, y: -hh - 8, width: 2.4, height: 8, fill: "#cbd5e1" }, g);
+        el("rect", { x: off - 1.2, y: hh, width: 2.4, height: 8, fill: "#cbd5e1" }, g);
+        el("rect", { x: -hw - 8, y: off - 1.2, width: 8, height: 2.4, fill: "#cbd5e1" }, g);
+        el("rect", { x: hw, y: off - 1.2, width: 8, height: 2.4, fill: "#cbd5e1" }, g);
+      }
+    } else if (c.pkg.includes("TSSOP") || c.pkg.includes("SOIC")) {
+      const n = c.pkg.includes("14") ? 7 : 4;
+      for (let i = 0; i < n; i++) {
+        const off = -hw + 6 + i * ((c.w - 12) / (n - 1));
+        el("rect", { x: off - 2, y: -hh - 6, width: 4, height: 6, fill: "#cbd5e1" }, g);
+        el("rect", { x: off - 2, y: hh, width: 4, height: 6, fill: "#cbd5e1" }, g);
+      }
+    }
+    el("rect", {
+      x: -hw, y: -hh, width: c.w, height: c.h, rx: 3,
+      fill: c.id === "QZ2001" ? "#8b7355" : "#181d26",
+      stroke: "#8c6bf7", "stroke-width": 1.8, class: "comp-outline"
+    }, g);
+    // Pin 1 marker dot (supports all 4 corners via c.pin1_corner: 'br' | 'bl' | 'tl' | 'tr')
+    const corner = c.pin1_corner || "br";
+    const insetX = Math.min(10, hw * 0.45);
+    const insetY = Math.min(10, hh * 0.45);
+    const dotR = Math.max(1.8, Math.min(3.8, Math.min(hw, hh) * 0.22));
+    const p1x = (corner === "tl" || corner === "bl") ? (-hw + insetX) : (hw - insetX);
+    const p1y = (corner === "tl" || corner === "tr") ? (-hh + insetY) : (hh - insetY);
+    el("circle", { cx: p1x, cy: p1y, r: dotR.toFixed(2), fill: "#00b8b1", stroke: "#ffffff", "stroke-width": 0.8 }, g);
+  } else if (c.cat === "transistor") {
+    if (c.pkg.includes("SOT-89")) {
+      // Metal tab on left (for Q2702) or top (for Q2705)
+      el("rect", { x: -hw - 9, y: -11, width: 12, height: 22, rx: 2, fill: "#cbd5e1", stroke: "#64748b", "stroke-width": 1 }, g);
+      // 3 leads on right
+      [-12, 0, 12].forEach(ly => el("rect", { x: hw, y: ly - 3, width: 9, height: 6, fill: "#cbd5e1" }, g));
+    } else if (c.pkg.includes("TO-252")) {
+      el("rect", { x: -hw + 4, y: -hh - 10, width: c.w - 8, height: 12, rx: 2, fill: "#cbd5e1" }, g);
+      [-16, 0, 16].forEach(lx => el("rect", { x: lx - 3, y: hh, width: 6, height: 10, fill: "#cbd5e1" }, g));
+    } else {
+      el("rect", { x: -hw + 3, y: -hh - 5, width: 5, height: 5, fill: "#cbd5e1" }, g);
+      el("rect", { x: hw - 8, y: -hh - 5, width: 5, height: 5, fill: "#cbd5e1" }, g);
+      el("rect", { x: -2.5, y: hh, width: 5, height: 5, fill: "#cbd5e1" }, g);
+    }
+    el("rect", {
+      x: -hw, y: -hh, width: c.w, height: c.h, rx: 3,
+      fill: "#161922", stroke: sc, "stroke-width": 2, class: "comp-outline"
+    }, g);
+  } else if (c.cat === "capacitor") {
+    if (c.pkg.includes("Alum")) {
+      // SMD Electrolytic can
+      const r = hw;
+      el("rect", { x: -r - 2, y: -r - 2, width: c.w + 4, height: c.h + 4, rx: 4, fill: "#11161f", stroke: "#475569", "stroke-width": 1 }, g);
+      el("circle", { cx: 0, cy: 0, r: r - 1, fill: "#94a3b8", stroke: "#38bdf8", "stroke-width": 2, class: "comp-outline" }, g);
+      // Negative polarity crescent
+      el("path", { d: `M ${-r + 3} ${-r * 0.65} A ${r - 1} ${r - 1} 0 0 0 ${-r + 3} ${r * 0.65} Z`, fill: "#1e293b" }, g);
+    } else {
+      // MLCC
+      el("rect", { x: -hw, y: -hh, width: c.w, height: c.h, rx: 2, fill: "#b4834b", stroke: "#38bdf8", "stroke-width": 1.3, class: "comp-outline" }, g);
+      el("rect", { x: -hw, y: -hh, width: c.w, height: 4, fill: "#cbd5e1" }, g);
+      el("rect", { x: -hw, y: hh - 4, width: c.w, height: 4, fill: "#cbd5e1" }, g);
+    }
+  } else if (c.cat === "resistor") {
+    el("rect", { x: -hw, y: -hh, width: c.w, height: c.h, rx: 2, fill: "#1e2430", stroke: "#fbbf24", "stroke-width": 1.4, class: "comp-outline" }, g);
+    el("rect", { x: -hw, y: -hh, width: c.w, height: 4, fill: "#cbd5e1" }, g);
+    el("rect", { x: -hw, y: hh - 4, width: c.w, height: 4, fill: "#cbd5e1" }, g);
+  } else if (c.cat === "inductor") {
+    el("rect", { x: -hw, y: -hh, width: c.w, height: c.h, rx: 8, fill: "#2e3440", stroke: "#a78bfa", "stroke-width": 2, class: "comp-outline" }, g);
+    el("circle", { cx: 0, cy: 0, r: Math.min(hw, hh) * 0.65, fill: "none", stroke: "#64748b", "stroke-width": 1.2 }, g);
+  } else if (c.cat === "diode") {
+    el("rect", { x: -hw, y: -hh, width: c.w, height: c.h, rx: 2, fill: "#1a1f29", stroke: "#a78bfa", "stroke-width": 1.6, class: "comp-outline" }, g);
+    // Cathode stripe
+    el("rect", { x: -hw + 5, y: -hh + 1, width: 6, height: c.h - 2, fill: "#94a3b8", opacity: 0.7 }, g);
+  } else if (c.cat === "connector") {
+    el("rect", {
+      x: -hw, y: -hh, width: c.w, height: c.h, rx: 3,
+      fill: "#d6d3c4", stroke: st === "fault_suspect" ? "#f43f5e" : "#94a3b8",
+      "stroke-width": st === "fault_suspect" ? 2.5 : 1.6, class: "comp-outline"
+    }, g);
+    const { total: nPins, rows: nRows } = getConnectorPinSpec(c);
+    const cols = Math.max(1, Math.ceil(nPins / nRows));
+    const vertical = c.h > c.w * 1.25;
+    const rev = c.pin1_side === "right";
+    // True vertical board-flip orientation: top/through-hole connectors flip vertically when viewed from Bottom,
+    // and bottom connectors flip vertically when viewed X-ray from Top!
+    const flipY = (c.side === "bottom") ? !isBottomView() : isBottomView();
+    const ps = zoomUiScale();
+    const span = vertical ? Math.max(4, c.h - 16) : Math.max(4, c.w - 16);
+    const crossSpan = vertical ? Math.max(4, c.w * 0.44) : Math.max(4, c.h * 0.44);
+    const pinR = Math.max(1.8, Math.min(3.6, span / Math.max(1, cols) * 0.28));
+
+    for (let idx = 0; idx < nPins; idx++) {
+      const row = nRows === 2 ? Math.floor(idx / cols) : 0;
+      const col = nRows === 2 ? (idx % cols) : idx;
+      const t = cols === 1 ? 0.5 : (col / (cols - 1));
+      const along = rev ? (span / 2 - t * span) : (-span / 2 + t * span);
+      const across = nRows === 2 ? (row === 0 ? -crossSpan / 2 : crossSpan / 2) : 0;
+      const px = vertical ? across : along;
+      const pyRaw = vertical ? along : across;
+      const py = flipY ? -pyRaw : pyRaw;
+      el("circle", { cx: px, cy: py, r: pinR.toFixed(2), fill: idx === 0 ? "#00b8b1" : "#475569" }, g);
+
+      if (idx === 0) {
+        if (vertical) {
+          el("polygon", { points: `${-hw - 8},${py - 4.5} ${-hw - 8},${py + 4.5} ${-hw - 2},${py}`, fill: "#00b8b1" }, g);
+          if (state.layers.labels) {
+            const p1 = el("text", { x: -hw - 12, y: py + 3 * ps, "text-anchor": "end", fill: "#00b8b1", "font-size": (8.5 * ps).toFixed(2), "data-base-fs": 8.5, style: `stroke-width:${Math.max(0.4, 2.2 * ps).toFixed(2)}px`, class: "comp-label" }, g);
+            p1.textContent = "1";
+          }
+        } else {
+          const ay = flipY ? (hh + 8) : (-hh - 8);
+          const tipY = flipY ? (hh + 2) : (-hh - 2);
+          el("polygon", { points: `${px - 5},${ay} ${px + 5},${ay} ${px},${tipY}`, fill: "#00b8b1" }, g);
+          if (state.layers.labels) {
+            const p1 = el("text", { x: px, y: flipY ? (hh + 16 * ps + 4) : (-hh - 10), "text-anchor": "middle", fill: "#00b8b1", "font-size": (8.5 * ps).toFixed(2), "data-base-fs": 8.5, style: `stroke-width:${Math.max(0.4, 2.2 * ps).toFixed(2)}px`, class: "comp-label" }, g);
+            p1.textContent = "1";
+          }
+        }
+      } else if (idx === nPins - 1 && nPins >= 3 && state.layers.labels) {
+        const lx = vertical ? (-hw - 10) : px;
+        const ly = vertical ? (py + 3 * ps) : (flipY ? (hh + 10 * ps + 3) : (-hh - 4));
+        const pn = el("text", { x: lx, y: ly, "text-anchor": vertical ? "end" : "middle", fill: "#94a3b8", "font-size": (8 * ps).toFixed(2), "data-base-fs": 8, style: `stroke-width:${Math.max(0.4, 2.2 * ps).toFixed(2)}px`, class: "comp-label" }, g);
+        pn.textContent = String(nPins);
+      }
+    }
+  } else if (c.cat === "switch") {
+    el("rect", { x: -hw, y: -hh, width: c.w, height: c.h, rx: 4, fill: c.side === "bottom" ? "#1d4e63" : "#272e3a", stroke: "#94a3b8", "stroke-width": 1.5, class: "comp-outline" }, g);
+    if (c.side === "top") el("circle", { cx: 0, cy: 0, r: 11, fill: "#0f172a", stroke: "#64748b", "stroke-width": 1.5 }, g);
+  } else if (c.cat === "led") {
+    el("rect", { x: -hw, y: -hh, width: c.w, height: c.h, rx: 3, fill: "#064e3b", stroke: "#34d399", "stroke-width": 1.6, class: "comp-outline" }, g);
+    el("circle", { cx: 0, cy: 0, r: 6, fill: "#6ee7b7" }, g);
+  } else if (c.cat === "testpoint") {
+    if (c.status === "corroded") {
+      el("circle", { cx: 0, cy: 0, r: 14, fill: "rgba(251, 146, 60, 0.22)", stroke: "#fb923c", "stroke-width": 1.4, "stroke-dasharray": "3 2" }, g);
+    }
+    el("circle", {
+      cx: 0, cy: 0, r: Math.max(6, hw * 0.72),
+      fill: c.status === "corroded" ? "#7c2d12" : "#94a3b8",
+      stroke: c.status === "corroded" ? "#fb923c" : "#10b981",
+      "stroke-width": 2, class: "comp-outline"
+    }, g);
+  }
+
+  // Status indicator corner dot for logged or suspect items
+  if (st === "fault_found" || st === "fault_suspect") {
+    el("circle", { cx: hw, cy: -hh, r: 4.5, fill: "#f43f5e", stroke: "#0d1117", "stroke-width": 1.2 }, g);
+  } else if (LOG.components?.[c.id]?.status === "ok") {
+    el("circle", { cx: hw, cy: -hh, r: 4.5, fill: "#10b981", stroke: "#0d1117", "stroke-width": 1.2 }, g);
+  }
+}
+
+function renderBoard() {
+  const svg = document.getElementById("boardSvg");
+  svg.innerHTML = "";
+  svg.setAttribute("viewBox", `${state.vb.x} ${state.vb.y} ${state.vb.w} ${state.vb.h}`);
+
+  const defs = el("defs", {}, svg);
+  // Subtle CAD grid pattern
+  const pat = el("pattern", { id: "cadGrid", width: 40, height: 40, patternUnits: "userSpaceOnUse" }, defs);
+  el("path", { d: "M 40 0 L 0 0 0 40", fill: "none", stroke: "#182230", "stroke-width": 1 }, pat);
+  el("rect", { x: -400, y: -400, width: 2820, height: 1750, fill: "url(#cadGrid)" }, svg);
+
+  // PCB Outline Substrate (flips vertically in Bottom View so silkscreen & geometry match bench flip!)
+  const pts = DATA.board.outline.map(p => `${p[0]},${toDisplayY(p[1])}`).join(" ");
+  const pcbFill = isBottomView() ? "#0d281f" : "#0e2e1d";
+  el("polygon", {
+    points: pts,
+    fill: pcbFill,
+    stroke: "#22c55e",
+    "stroke-width": 2.5,
+    "stroke-opacity": 0.65
+  }, svg);
+
+  // Photo underlay (Top Unplugged / Top Backlit / X-Ray / Bottom Readable / Bottom Backlit!)
+  const op = state.photoOpacity / 100;
+  if (op > 0) {
+    if (state.viewMode === "cad_photo" || state.viewMode === "cad") {
+      el("image", { href: "/assets/top_unplugged.jpg", x: 0, y: 0, width: 2020, height: 950, opacity: op }, svg);
+    } else if (state.viewMode === "top_backlit") {
+      el("image", { href: "/assets/top_backlit.jpg", x: 0, y: 0, width: 2020, height: 950, opacity: op }, svg);
+    } else if (state.viewMode === "xray") {
+      el("image", { href: "/assets/top_unplugged.jpg", x: 0, y: 0, width: 2020, height: 950, opacity: op * 0.65 }, svg);
+      el("image", { href: "/assets/bot_board_xray.jpg", x: 0, y: 0, width: 2020, height: 950, opacity: op * 0.65 }, svg);
+    } else if (state.viewMode === "bottom_backlit") {
+      el("image", { href: "/assets/bot_backlit_readable.jpg", x: 0, y: 0, width: 2020, height: 950, opacity: op }, svg);
+    } else if (isBottomView()) {
+      el("image", { href: "/assets/bot_board_readable.jpg", x: 0, y: 0, width: 2020, height: 950, opacity: op }, svg);
+    }
+  }
+
+  // Mounting & Bushing Holes
+  DATA.board.holes.forEach(h => {
+    const hy = toDisplayY(h.y);
+    el("circle", { cx: h.x, cy: hy, r: h.r + 6, fill: "none", stroke: "#d4af37", "stroke-width": 2, opacity: 0.6 }, svg);
+    el("circle", { cx: h.x, cy: hy, r: h.r, fill: "#090c10", stroke: "#475569", "stroke-width": 1.5 }, svg);
+  });
+
+  // Highlight Corrosion Zone Region
+  if (state.layers.testpoint) {
+    const cy = toDisplayY(484);
+    el("ellipse", {
+      cx: 196, cy, rx: 108, ry: 72,
+      fill: "rgba(251, 146, 60, 0.11)",
+      stroke: "#fb923c", "stroke-width": 2, "stroke-dasharray": "6 4"
+    }, svg);
+    const ct = el("text", {
+      x: 196, y: cy + 88, "text-anchor": "middle",
+      fill: "#fb923c", "font-size": 12, class: "comp-label"
+    }, svg);
+    ct.textContent = "UNDERSIDE CORROSION ZONE (27xx)";
+  }
+
+  // Full-Board Auto-Extracted Copper Polylines (1,292 Hessian ridge-extracted real copper traces)
+  if (state.layers.copper && COPPER.length) {
+    const cg = el("g", { fill: "none", stroke: "#22d3ee", "stroke-width": 1.35, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: op > 0.3 ? 0.55 : 0.68, style: "pointer-events:none" }, svg);
+    const chunks = [];
+    for (let i = 0; i < COPPER.length; i++) {
+      const pts = COPPER[i];
+      chunks.push(pts.map((p, k) => (k === 0 ? "M" : "L") + p[0] + " " + toDisplayY(p[1])).join(" "));
+    }
+    el("path", { d: chunks.join(" ") }, cg);
+  }
+
+  // Named Verified Circuit Nets (glows any net connected to the currently selected component!)
+  if (state.layers.traces) {
+    const activeTest = DATA.probe_tests.find(t => t.id === state.selectedTest);
+    DATA.traces.forEach(tr => {
+      const isTestHi = activeTest && activeTest.hop === tr.id;
+      const isCompHi = state.selectedComp && Array.isArray(tr.nodes) && tr.nodes.includes(state.selectedComp);
+      const isTraceSel = state.selectedTrace === tr.id;
+      const hi = isTestHi || isCompHi || isTraceSel;
+      const d = tr.points.map((p, i) => (i === 0 ? "M" : "L") + p[0] + " " + toDisplayY(p[1])).join(" ");
+      const path = el("path", {
+        d, fill: "none",
+        stroke: isTraceSel ? "#ffffff" : tr.color,
+        "stroke-width": hi ? 4.2 : 2.1,
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-dasharray": tr.dashed ? "8 5" : "",
+        opacity: hi ? 0.98 : (state.selectedComp ? 0.38 : 0.78),
+        style: state.editTraceMode ? "cursor:pointer" : ""
+      }, svg);
+      if (state.editTraceMode) {
+        path.addEventListener("mousedown", e => {
+          e.stopPropagation();
+          state.selectedTrace = tr.id;
+          renderAll();
+        });
+      }
+    });
+  }
+
+  // Live trace being drawn in Draw Traces Mode
+  if (state.editTraceMode && state.drawingPts.length) {
+    const d = state.drawingPts.map((p, i) => (i === 0 ? "M" : "L") + p[0] + " " + toDisplayY(p[1])).join(" ");
+    el("path", { d, fill: "none", stroke: "#00b8b1", "stroke-width": 4, "stroke-dasharray": "5 3" }, svg);
+    state.drawingPts.forEach(p => {
+      el("circle", { cx: p[0], cy: toDisplayY(p[1]), r: 4, fill: "#ffffff", stroke: "#00b8b1", "stroke-width": 2 }, svg);
+    });
+  }
+
+  // Components
+  const showTop = !isBottomView();
+  const showBot = isBottomView() || state.viewMode === "xray" || state.layers.testpoint;
+  const uiScale = zoomUiScale();
+
+  DATA.components.forEach(c => {
+    const layer = catToLayer(c.cat);
+    if (c.dnp && !state.layers.dnp) return;
+    if (!c.dnp && !state.layers[layer]) return;
+    if (c.side === "top" && !showTop) return;
+    if (c.side === "bottom" && !showBot) return;
+    // c.side === "both" (through-hole headers like J2001, J801) renders on BOTH top and bottom!
+
+    const g = el("g", {
+      class: "comp-group" + (state.selectedComp === c.id ? " selected" : ""),
+      transform: `translate(${c.x},${toDisplayY(c.y)}) rotate(${toDisplayRot(c.rot)})`,
+      "data-id": c.id
+    }, svg);
+
+    drawFootprint(g, c);
+
+    // Zoom-scaled label (shrinks in board coords as you zoom in so it never covers components!)
+    if (state.layers.labels) {
+      const baseFs = c.cat === "module" ? 15 : (c.cat === "testpoint" ? 10 : (c.w > 45 ? 11.5 : 9.5));
+      const fs = baseFs * uiScale;
+      const strokeW = Math.max(0.4, 2.4 * uiScale);
+      const padGap = Math.max(1.5, 4.5 * uiScale);
+      const ly = c.cat === "testpoint" ? (-Math.max(7, c.w * 0.45) - padGap)
+        : (c.cat === "module" || c.cat === "ic" ? fs * 0.35 : (-c.h / 2 - padGap));
+      const lbl = el("text", {
+        x: 0, y: ly, "text-anchor": "middle",
+        fill: c.dnp ? "#94a3b8" : (c.status === "corroded" ? "#fdba74" : (c.status === "fault_suspect" ? "#fda4af" : "#e6edf3")),
+        "font-size": fs.toFixed(2),
+        "data-base-fs": baseFs,
+        style: `stroke-width:${strokeW.toFixed(2)}px${c.dnp ? ";font-style:italic" : ""}`,
+        class: "comp-label"
+      }, g);
+      lbl.textContent = c.dnp ? `${c.id} (DNP)` : c.id;
+
+      // Optional short value label on large parts (or tiny parts when zoomed in close!)
+      if (c.val && (c.cat === "inductor" || c.cat === "ic" || c.id.startsWith("R27") || c.id.startsWith("C2505") || uiScale < 0.32)) {
+        const shortVal = c.val.split(" ")[0];
+        if (shortVal.length <= 10 && c.cat !== "testpoint") {
+          const vBase = 8.2;
+          const vfs = vBase * uiScale;
+          const vl = el("text", {
+            x: 0, y: c.cat === "ic" ? fs * 1.45 : (c.h / 2 + vfs + padGap * 0.6),
+            "text-anchor": "middle",
+            fill: "#94a3b8",
+            "font-size": vfs.toFixed(2),
+            "data-base-fs": vBase,
+            style: `stroke-width:${strokeW.toFixed(2)}px`,
+            class: "comp-label"
+          }, g);
+          vl.textContent = shortVal;
+        }
+      }
+    }
+
+    g.addEventListener("mousedown", e => {
+      if (state.editMode && e.button === 0) {
+        state.selectedComp = c.id;
+        window._startEditDrag("move", c, e);
+      }
+    });
+    g.addEventListener("click", e => {
+      e.stopPropagation();
+      selectComp(c.id, false);
+    });
+  });
+
+  // Edit-Mode Transform Handles (scaled to zoom so tiny SOT-23 / 0402 parts are easy to grab!)
+  if (state.editMode && state.selectedComp) {
+    const sel = DATA.components.find(x => x.id === state.selectedComp);
+    if (sel && (sel.side === "both" || (sel.side === "bottom" && showBot) || (sel.side === "top" && showTop))) {
+      const hw = sel.w / 2, hh = sel.h / 2;
+      const hs = Math.max(0.18, uiScale);
+      const hSize = 9 * hs;
+      const hPad = 2.5 * hs;
+      const hg = el("g", { transform: `translate(${sel.x},${toDisplayY(sel.y)}) rotate(${toDisplayRot(sel.rot)})` }, svg);
+      el("rect", {
+        x: -hw - hPad, y: -hh - hPad, width: sel.w + hPad * 2, height: sel.h + hPad * 2,
+        fill: "none", stroke: "#8c6bf7", "stroke-width": (1.6 * hs).toFixed(2),
+        "stroke-dasharray": `${(4*hs).toFixed(1)} ${(3*hs).toFixed(1)}`,
+        style: "pointer-events:none"
+      }, hg);
+      // Rotation stem + handle
+      const rotY = -hh - Math.max(5, 22 * hs);
+      el("line", { x1: 0, y1: -hh - hPad, x2: 0, y2: rotY, stroke: "#00b8b1", "stroke-width": (1.8 * hs).toFixed(2) }, hg);
+      const rh = el("circle", { cx: 0, cy: rotY, r: (5.8 * hs).toFixed(2), fill: "#00b8b1", stroke: "#0d1117", "stroke-width": (1.5 * hs).toFixed(2), class: "handle-rot" }, hg);
+      rh.addEventListener("mousedown", e => window._startEditDrag("rotate", sel, e));
+      // 4 Resize Corner Handles
+      [[-hw, -hh, "nw"], [hw, -hh, "ne"], [hw, hh, "se"], [-hw, hh, "sw"]].forEach(([cx, cy, corner]) => {
+        const ch = el("rect", {
+          x: cx - hSize / 2, y: cy - hSize / 2, width: hSize, height: hSize, rx: (1.5 * hs).toFixed(2),
+          fill: "#8c6bf7", stroke: "#ffffff", "stroke-width": (1.2 * hs).toFixed(2), class: "handle-pt"
+        }, hg);
+        ch.addEventListener("mousedown", e => window._startEditDrag("resize", sel, e, corner));
+      });
+    }
+  }
+
+  // Active Probe Test Markers (Pulsing Red + Black Probe Pins — scaled with zoom & toggleable!)
+  const activeTest = DATA.probe_tests.find(t => t.id === state.selectedTest);
+  if (activeTest && state.layers.probes && !state.editBoardMode) {
+    const ps = Math.max(0.22, uiScale);
+    const drawProbe = (pt, color, tag) => {
+      const pg = el("g", { transform: `translate(${pt.x},${toDisplayY(pt.y)}) scale(${ps.toFixed(3)})`, style: "pointer-events:none" }, svg);
+      el("circle", { cx: 0, cy: 0, r: 14, fill: "none", stroke: color, class: "pulse-ring" }, pg);
+      el("circle", { cx: 0, cy: 0, r: 7, fill: color, stroke: "#ffffff", "stroke-width": 2 }, pg);
+      el("rect", { x: 10, y: -14, width: 42, height: 18, rx: 4, fill: color, stroke: "#0d1117", "stroke-width": 1.2 }, pg);
+      const t = el("text", { x: 31, y: -1.5, "text-anchor": "middle", fill: "#ffffff", "font-size": 10.5, "font-weight": 700, "font-family": "monospace" }, pg);
+      t.textContent = tag;
+    };
+    drawProbe(activeTest.probe_red, "#f43f5e", "RED +");
+    drawProbe(activeTest.probe_black, "#38bdf8", "BLK -");
+  }
+
+  // Edit Board Mode Overlay: Draggable PCB Outline Vertices, Midpoint "+" Inserters, and Draggable Holes
+  if (state.editBoardMode) {
+    const pts = normalizeOpenOutline(DATA.board.outline);
+    const bs = Math.max(0.22, uiScale);
+    const vR = 7 * bs;
+    const mR = 5.5 * bs;
+    const bg = el("g", {}, svg);
+
+    // Highlight editable board perimeter
+    el("polygon", {
+      points: pts.map(p => `${p[0]},${toDisplayY(p[1])}`).join(" "),
+      fill: "none", stroke: "#10b981", "stroke-width": (3 * bs).toFixed(2),
+      "stroke-dasharray": `${(8*bs).toFixed(1)} ${(4*bs).toFixed(1)}`,
+      style: "pointer-events:none"
+    }, bg);
+
+    // Edge midpoints (+ to insert a new corner)
+    for (let i = 0; i < pts.length; i++) {
+      const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
+      const mx = Math.round((p1[0] + p2[0]) / 2);
+      const myBoard = Math.round((p1[1] + p2[1]) / 2);
+      const my = toDisplayY(myBoard);
+      const mg = el("g", { class: "handle-mid" }, bg);
+      el("circle", { cx: mx, cy: my, r: mR.toFixed(2), fill: "#0d1117", stroke: "#34d399", "stroke-width": (1.5 * bs).toFixed(2) }, mg);
+      el("line", { x1: mx - mR * 0.55, y1: my, x2: mx + mR * 0.55, y2: my, stroke: "#34d399", "stroke-width": (1.5 * bs).toFixed(2) }, mg);
+      el("line", { x1: mx, y1: my - mR * 0.55, x2: mx, y2: my + mR * 0.55, stroke: "#34d399", "stroke-width": (1.5 * bs).toFixed(2) }, mg);
+      mg.addEventListener("mousedown", e => {
+        e.stopPropagation();
+        pushUndo();
+        const cur = normalizeOpenOutline(DATA.board.outline);
+        cur.splice(i + 1, 0, [mx, myBoard]);
+        DATA.board.outline = cur;
+        saveBoardLayout(true);
+        toast("Inserted board corner");
+        renderBoard();
+      });
+    }
+
+    // Draggable outline vertices (Alt+Click deletes)
+    pts.forEach((p, idx) => {
+      const vc = el("circle", {
+        cx: p[0], cy: toDisplayY(p[1]), r: vR.toFixed(2),
+        fill: "#10b981", stroke: "#ffffff", "stroke-width": (1.8 * bs).toFixed(2),
+        class: "handle-vtx"
+      }, bg);
+      vc.addEventListener("mousedown", e => {
+        if (e.altKey) {
+          e.stopPropagation();
+          if (pts.length <= 3) { toast("Board needs at least 3 corners"); return; }
+          pushUndo();
+          const cur = normalizeOpenOutline(DATA.board.outline);
+          cur.splice(idx, 1);
+          DATA.board.outline = cur;
+          saveBoardLayout(true);
+          toast("Deleted board corner");
+          renderBoard();
+          return;
+        }
+        window._startBoardDrag("vertex", idx, e);
+      });
+    });
+
+    // Draggable / selectable mounting holes
+    DATA.board.holes.forEach(h => {
+      const isSel = state.selectedHole === h.id;
+      const hy = toDisplayY(h.y);
+      const hg = el("g", { class: "handle-vtx" }, bg);
+      el("circle", {
+        cx: h.x, cy: hy, r: h.r + 4,
+        fill: isSel ? "rgba(251, 191, 36, 0.22)" : "rgba(251, 191, 36, 0.08)",
+        stroke: isSel ? "#ffffff" : "#fbbf24",
+        "stroke-width": ((isSel ? 3 : 2) * bs).toFixed(2)
+      }, hg);
+      el("circle", { cx: h.x, cy: hy, r: (4.5 * bs).toFixed(2), fill: "#fbbf24" }, hg);
+      hg.addEventListener("mousedown", e => window._startBoardDrag("hole", h, e));
+    });
+  }
+
+  // Board Orientation Watermarks
+  const addBanner = (x, y, txt, col) => {
+    const t = el("text", { x, y, fill: col, "font-size": 13, "font-weight": 700, "font-family": "monospace", opacity: 0.7 }, svg);
+    t.textContent = txt;
+  };
+  if (isBottomView()) {
+    addBanner(40, 32, "BOTTOM VIEW (FLIPPED ON BENCH — READABLE SILKSCREEN) · CORROSION ZONE AT LEFT", "#fb923c");
+    addBanner(1520, 32, "BOTTOM RIGHT (TWIN TP28 / TP2749 / S2201)", "#34d399");
+  } else {
+    addBanner(40, 920, "LEFT SIDE (J2703 / J2704 / Q2702) — DARK EMITTERS", "#fb7185");
+    addBanner(1480, 920, "RIGHT SIDE (J2701 / J2702 / Q2705) — WORKING REF", "#34d399");
+  }
+}
+
+function renderLeft() {
+  const box = document.getElementById("leftContent");
+  if (state.leftTab === "probes") {
+    const total = DATA.probe_tests.length;
+    const done = DATA.probe_tests.filter(t => {
+      const s = LOG.tests?.[t.id]?.status;
+      return s === "pass" || s === "fault_found";
+    }).length;
+    const pct = Math.round((done / total) * 100);
+
+    let html = `
+      <div class="progress-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:11.5px">
+          <strong>Diagnostic Progress</strong>
+          <span style="font-family:var(--font-mono);color:var(--accent)">${done} / ${total} tests logged</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+
+    DATA.probe_tests.forEach(t => {
+      const saved = LOG.tests?.[t.id] || { status: "untested", reading: "", notes: "" };
+      const isAct = state.selectedTest === t.id;
+      const bCls = t.priority === "CRITICAL" ? "b-crit" : (t.priority === "HIGH" ? "b-high" : "b-med");
+      const stBadge = saved.status === "pass" ? '<span class="badge b-ok">PASS</span>'
+        : (saved.status === "fault_found" ? '<span class="badge b-crit">FAULT FOUND</span>' : `<span class="badge ${bCls}">${t.priority}</span>`);
+
+      html += `
+        <div class="card ${isAct ? "active" : ""}" data-tid="${t.id}">
+          <div class="card-head" onclick="selectTest('${t.id}', true)">
+            <div class="card-title">${t.title}</div>
+            ${stBadge}
+          </div>
+          <div class="meta-line" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="badge ${t.battery_connected ? "b-crit" : "b-ok"}">${t.battery_connected ? "⚡ " : "✓ "}${t.safety}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;background:#111722;border:1px solid #2a3444;border-radius:6px;padding:6px 8px;margin:5px 0">
+            <div style="width:40px;height:40px;flex:0 0 40px;border-radius:6px;background:#0a0f16;border:1.5px solid ${t.battery_connected ? "#f59e0b" : "#00b8b1"};display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:${t.battery_connected ? "#fde68a" : "#84fff9"};line-height:1">
+              <span>${t.dial_symbol || "Ω"}</span>
+              <span style="font-size:8px;color:#8b949e;margin-top:2px">${t.dial_short || "MODE"}</span>
+            </div>
+            <div style="font-size:11px;line-height:1.3;min-width:0">
+              <div style="font-weight:700;color:#fff">Doyle DM500: ${t.meter}</div>
+              <div style="color:#93c5fd">${t.dial_setting || ""}</div>
+              <div style="color:#8b949e;font-size:10.5px">Jacks: <strong style="color:#ff7b7b">RED → V mA µA Ω (right)</strong> &middot; <strong style="color:#e2e8f0">BLACK → COM (center)</strong></div>
+            </div>
+          </div>
+          <div class="probe-row"><span class="p-red">RED +</span> <span>${t.probe_red.label}</span></div>
+          <div class="probe-row"><span class="p-blk">BLK -</span> <span>${t.probe_black.label}</span></div>
+          <div class="meta-line"><strong>Expected:</strong> ${t.expected}</div>
+          <div class="meta-line">${t.fault_meaning}</div>
+          <div class="meta-line" style="color:#93c5fd"><strong>Ref:</strong> ${t.ref_check}</div>
+          <div class="test-inputs">
+            <input class="field" id="inp_r_${t.id}" placeholder="Enter reading (e.g. OL, 0.4 Ω, 12.2V)" value="${(saved.reading || "").replace(/"/g, "&quot;")}" />
+            <select class="field" id="inp_s_${t.id}" style="width:102px">
+              <option value="untested" ${saved.status === "untested" ? "selected" : ""}>Untested</option>
+              <option value="pass" ${saved.status === "pass" ? "selected" : ""}>Pass</option>
+              <option value="fault_found" ${saved.status === "fault_found" ? "selected" : ""}>Fault!</option>
+            </select>
+            <input class="field" id="inp_n_${t.id}" style="grid-column:1/2" placeholder="Optional note..." value="${(saved.notes || "").replace(/"/g, "&quot;")}" />
+            <button class="btn btn-primary" onclick="saveTest('${t.id}')">Save</button>
+          </div>
+        </div>
+      `;
+    });
+    box.innerHTML = html;
+  } else {
+    // Parts List grouped/filterable
+    const q = state.search;
+    const filtered = DATA.components.filter(c =>
+      !q || c.id.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || (c.val || "").toLowerCase().includes(q) || (c.block || "").toLowerCase().includes(q)
+    );
+    let html = `<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Showing ${filtered.length} mapped parts. Click to focus on board.</div>`;
+    filtered.forEach(c => {
+      const st = effectiveStatus(c);
+      const dotStyle = c.dnp
+        ? "background:transparent;border:1.5px dashed #94a3b8"
+        : `background:${statusColor(st)}`;
+      html += `
+        <div class="part-row ${state.selectedComp === c.id ? "active" : ""}" onclick="selectComp('${c.id}', true)">
+          <span class="st-dot" style="${dotStyle}"></span>
+          <span class="part-id" style="${c.dnp ? "color:var(--muted)" : ""}">${c.id}</span>
+          <span class="part-val">${c.dnp ? "[Empty Pads / DNP] " : ""}${c.val || c.name}</span>
+        </div>
+      `;
+    });
+    box.innerHTML = html;
+  }
+}
+
+async function saveTest(tid) {
+  const reading = document.getElementById(`inp_r_${tid}`).value.trim();
+  const status = document.getElementById(`inp_s_${tid}`).value;
+  const notes = document.getElementById(`inp_n_${tid}`).value.trim();
+  const r = await fetch("/api/log/test", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: tid, status, reading, notes })
+  });
+  const j = await r.json();
+  if (j.ok) {
+    LOG = j.log;
+    toast(`Saved ${tid}: ${status.toUpperCase()} (${reading || "no value"})`);
+    renderAll();
+  }
+}
+
+function renderInspector() {
+  const box = document.getElementById("inspectorContent");
+
+  if (state.editTraceMode) {
+    const tr = DATA.traces.find(x => x.id === state.selectedTrace);
+    let thtml = `
+      <div class="insp-title" style="color:#22d3ee">Draw &amp; Edit Circuit Traces</div>
+      <div class="insp-sub">${DATA.traces.length} named nets &middot; ${COPPER.length} auto-extracted copper tracks</div>
+      <div class="note-box info" style="margin-top:8px">
+        <strong>How to draw a trace:</strong><br/>
+        &bull; Click along any backlit copper line to place points<br/>
+        &bull; <strong>Double-click</strong> or press <strong>Enter</strong> to save<br/>
+        &bull; Hold <strong>Shift + Drag</strong> to pan while drawing<br/>
+        &bull; Click any existing trace to rename, recolor, or delete it
+      </div>
+    `;
+    if (tr) {
+      thtml += `
+        <div style="margin-top:10px;padding:9px;background:rgba(6,182,212,0.1);border:1px solid rgba(6,182,212,0.45);border-radius:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <strong style="color:#a5f3fc">${tr.id}</strong>
+            <button class="btn btn-danger" style="padding:2px 7px;font-size:10.5px" onclick="deleteTrace('${tr.id}')">Delete</button>
+          </div>
+          <span class="edit-field-lbl">Label</span>
+          <input class="field" id="tr_lbl" value="${(tr.label || "").replace(/"/g, "&quot;")}" onchange="updateTrace('${tr.id}')" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
+            <div><span class="edit-field-lbl">Color</span><input class="field" type="color" id="tr_col" value="${tr.color || "#00b8b1"}" onchange="updateTrace('${tr.id}')" /></div>
+            <div><span class="edit-field-lbl">Style</span>
+              <select class="field" id="tr_dash" onchange="updateTrace('${tr.id}')">
+                <option value="0" ${!tr.dashed ? "selected" : ""}>Solid</option>
+                <option value="1" ${tr.dashed ? "selected" : ""}>Dashed (Suspect)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    thtml += `<div style="margin-top:10px;font-size:11px;color:var(--muted)">Named Nets (${DATA.traces.length}):</div>`;
+    DATA.traces.forEach(t => {
+      thtml += `
+        <div class="part-row ${state.selectedTrace === t.id ? "active" : ""}" onclick="state.selectedTrace='${t.id}';renderAll()">
+          <span class="st-dot" style="background:${t.color}"></span>
+          <span class="part-id">${t.id}</span>
+          <span class="part-val">${t.label}</span>
+        </div>
+      `;
+    });
+    box.innerHTML = thtml;
+    return;
+  }
+
+  if (state.editBoardMode) {
+    const pts = normalizeOpenOutline(DATA.board.outline);
+    const selH = DATA.board.holes.find(x => x.id === state.selectedHole);
+    let bhtml = `
+      <div class="insp-title" style="color:#34d399">Edit Board Outline &amp; Holes</div>
+      <div class="insp-sub">PCB perimeter has ${pts.length} vertices &middot; ${DATA.board.holes.length} holes</div>
+      <div class="note-box info" style="margin-top:8px">
+        <strong>Controls:</strong><br/>
+        &bull; Drag any <strong>green dot</strong> to move a PCB corner<br/>
+        &bull; Click any <strong>+ midpoint</strong> to insert a new corner<br/>
+        &bull; <strong>Alt + Click</strong> a green dot to delete a corner<br/>
+        &bull; Drag any <strong>yellow ring</strong> to move a mounting hole
+      </div>
+    `;
+    if (selH) {
+      bhtml += `
+        <div style="margin-top:10px;padding:9px;background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.45);border-radius:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <strong style="color:#fde68a">Selected Hole: ${selH.id}</strong>
+            <button class="btn btn-danger" style="padding:2px 7px;font-size:10.5px" onclick="deleteHole('${selH.id}')">Delete</button>
+          </div>
+          <div class="edit-grid">
+            <div><span class="edit-field-lbl">X</span><input class="field" type="number" id="hl_x" value="${Math.round(selH.x)}" oninput="applyHoleEdit('${selH.id}')" /></div>
+            <div><span class="edit-field-lbl">Y</span><input class="field" type="number" id="hl_y" value="${Math.round(selH.y)}" oninput="applyHoleEdit('${selH.id}')" /></div>
+            <div><span class="edit-field-lbl">Radius</span><input class="field" type="number" id="hl_r" value="${Math.round(selH.r)}" oninput="applyHoleEdit('${selH.id}')" /></div>
+          </div>
+          <div style="margin-top:6px"><span class="edit-field-lbl">Label</span><input class="field" id="hl_lbl" value="${(selH.label || "").replace(/"/g, "&quot;")}" onchange="applyHoleEdit('${selH.id}')" /></div>
+        </div>
+      `;
+    }
+    bhtml += `<div style="margin-top:10px;font-size:11px;color:var(--muted)">Mounting Holes (click to edit):</div>`;
+    DATA.board.holes.forEach(h => {
+      bhtml += `
+        <div class="part-row ${state.selectedHole === h.id ? "active" : ""}" onclick="state.selectedHole='${h.id}';renderAll()">
+          <span class="st-dot" style="background:#fbbf24"></span>
+          <span class="part-id">${h.id}</span>
+          <span class="part-val">${h.label || ""} (r=${Math.round(h.r)})</span>
+        </div>
+      `;
+    });
+    box.innerHTML = bhtml;
+    return;
+  }
+
+  const c = DATA.components.find(x => x.id === state.selectedComp);
+  if (!c) {
+    box.innerHTML = `<div style="color:var(--muted);padding:12px">Click any component, connector, or test pad on the 2D board to inspect it.</div>`;
+    return;
+  }
+  const st = effectiveStatus(c);
+  const compLog = LOG.components?.[c.id] || { status: "", readings: [] };
+
+  let html = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <div>
+        <div class="insp-title">${c.id}</div>
+        <div class="insp-sub">${c.name}</div>
+      </div>
+      <button class="btn" onclick="selectComp('${c.id}', true)">Zoom To</button>
+    </div>
+  `;
+
+  if (state.editMode) {
+    html += `
+      <div style="margin-top:10px;padding:9px;background:rgba(140,107,247,0.1);border:1px solid rgba(140,107,247,0.45);border-radius:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <strong style="color:#ddd6fe;font-size:12px">Edit Component Geometry &amp; Info</strong>
+          <div style="display:flex;gap:4px">
+            <button class="btn" style="padding:2px 6px;font-size:10.5px" onclick="duplicateComp('${c.id}')">Dup</button>
+            <button class="btn btn-danger" style="padding:2px 6px;font-size:10.5px" onclick="deleteComp('${c.id}')">Del</button>
+          </div>
+        </div>
+        <div class="edit-grid">
+          <div><span class="edit-field-lbl">X</span><input class="field" type="number" id="ed_x" value="${Math.round(c.x)}" oninput="applyLiveEdit('${c.id}')" /></div>
+          <div><span class="edit-field-lbl">Y</span><input class="field" type="number" id="ed_y" value="${Math.round(c.y)}" oninput="applyLiveEdit('${c.id}')" /></div>
+          <div><span class="edit-field-lbl">Rot (&deg;)</span><input class="field" type="number" id="ed_rot" value="${Math.round(c.rot || 0)}" oninput="applyLiveEdit('${c.id}')" /></div>
+          <div><span class="edit-field-lbl">Width</span><input class="field" type="number" id="ed_w" value="${Math.round(c.w)}" oninput="applyLiveEdit('${c.id}')" /></div>
+          <div><span class="edit-field-lbl">Height</span><input class="field" type="number" id="ed_h" value="${Math.round(c.h)}" oninput="applyLiveEdit('${c.id}')" /></div>
+          <div><span class="edit-field-lbl">Side</span>
+            <select class="field" id="ed_side" onchange="applyLiveEdit('${c.id}')">
+              <option value="top" ${c.side === "top" ? "selected" : ""}>top</option>
+              <option value="bottom" ${c.side === "bottom" ? "selected" : ""}>bottom</option>
+              <option value="both" ${c.side === "both" ? "selected" : ""}>both (thru-hole)</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap">
+          <button class="btn" style="padding:3px 7px;font-size:11px" onclick="nudgeRot('${c.id}', -90)">-90&deg;</button>
+          <button class="btn" style="padding:3px 7px;font-size:11px" onclick="nudgeRot('${c.id}', 90)">+90&deg;</button>
+          <button class="btn ${c.dnp ? "btn-primary" : ""}" style="padding:3px 7px;font-size:11px" onclick="toggleDnp('${c.id}')">${c.dnp ? "Empty Pads (DNP) ✓" : "Mark Empty / DNP"}</button>
+          ${c.cat === "connector" ? `<button class="btn" style="padding:3px 7px;font-size:11px" onclick="flipPin1('${c.id}')">Flip Pin 1 (${c.pin1_side === "right" ? "Right/Bot" : "Left/Top"})</button>` : ""}
+          ${c.cat === "ic" ? `<button class="btn" style="padding:3px 7px;font-size:11px" onclick="cycleIcPin1('${c.id}')">Move Pin 1 (${({br:"Bot-Right",bl:"Bot-Left",tl:"Top-Left",tr:"Top-Right"})[c.pin1_corner || "br"]})</button>` : ""}
+        </div>
+        ${c.cat === "connector" ? (() => {
+          const spec = getConnectorPinSpec(c);
+          return `
+            <div style="margin-top:8px;padding:7px;background:var(--bg);border:1px solid var(--line);border-radius:5px">
+              <div style="font-size:10.5px;color:var(--accent);font-weight:700;margin-bottom:5px">Connector Pins</div>
+              <div style="display:grid;grid-template-columns:1fr auto auto 86px;gap:5px;align-items:end">
+                <div><span class="edit-field-lbl">Pin Count</span><input class="field" type="number" min="1" max="40" id="ed_pins" value="${spec.total}" onchange="setConnectorPins('${c.id}', this.value)" /></div>
+                <button class="btn" style="padding:4px 8px" onclick="setConnectorPins('${c.id}', ${Math.max(1, spec.total - 1)})">-1</button>
+                <button class="btn btn-primary" style="padding:4px 8px" onclick="setConnectorPins('${c.id}', ${spec.total + 1})">+1 Pin</button>
+                <div><span class="edit-field-lbl">Rows</span>
+                  <select class="field" id="ed_rows" onchange="setConnectorRows('${c.id}', this.value)">
+                    <option value="1" ${spec.rows === 1 ? "selected" : ""}>1 Row</option>
+                    <option value="2" ${spec.rows === 2 ? "selected" : ""}>2 Rows</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          `;
+        })() : ""}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">
+          <div><span class="edit-field-lbl">RefDes (ID)</span><input class="field" id="ed_id" value="${c.id}" onchange="applyMetaEdit('${c.id}')" /></div>
+          <div><span class="edit-field-lbl">Type</span>
+            <select class="field" id="ed_cat" onchange="applyMetaEdit('${c.id}')">
+              ${["ic","module","transistor","capacitor","resistor","inductor","diode","connector","switch","led","testpoint"].map(k => `<option value="${k}" ${c.cat === k ? "selected" : ""}>${k}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:6px"><span class="edit-field-lbl">Name</span><input class="field" id="ed_name" value="${(c.name || "").replace(/"/g, "&quot;")}" onchange="applyMetaEdit('${c.id}')" /></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
+          <div><span class="edit-field-lbl">Value / Marking</span><input class="field" id="ed_val" value="${(c.val || "").replace(/"/g, "&quot;")}" onchange="applyMetaEdit('${c.id}')" /></div>
+          <div><span class="edit-field-lbl">Package</span><input class="field" id="ed_pkg" value="${(c.pkg || "").replace(/"/g, "&quot;")}" onchange="applyMetaEdit('${c.id}')" /></div>
+        </div>
+      </div>
+    `;
+  }
+
+  html += `
+    <div class="kv-grid">
+      <div class="kv-k">Type</div><div class="kv-v">${c.cat.toUpperCase()} (${c.side.toUpperCase()})</div>
+      <div class="kv-k">Populated</div><div class="kv-v" style="color:${c.dnp ? "#94a3b8" : "#34d399"};font-weight:700">${c.dnp ? "NO PIECE (Empty Pads / DNP)" : "Installed"}</div>
+      <div class="kv-k">Package</div><div class="kv-v">${c.pkg}</div>
+      <div class="kv-k">Value</div><div class="kv-v">${c.val || "-"}</div>
+      <div class="kv-k">Block</div><div class="kv-v">${c.block}</div>
+      <div class="kv-k">Status</div><div class="kv-v" style="color:${statusColor(st)};font-weight:700">${st.toUpperCase()}</div>
+    </div>
+  `;
+
+  if (c.pinout) {
+    html += `<div class="note-box info"><strong>Pinout:</strong> ${c.pinout}</div>`;
+  }
+  if (c.readings) {
+    html += `<div class="note-box"><strong>Prior Readings:</strong> ${c.readings}</div>`;
+  }
+  if (c.notes) {
+    html += `<div class="note-box info">${c.notes}</div>`;
+  }
+
+  // Connected Named Nets & Neighbor Components
+  const connNets = DATA.traces.filter(t => Array.isArray(t.nodes) && t.nodes.includes(c.id));
+  if (connNets.length) {
+    html += `<div style="margin-top:10px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:6px">
+      <div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:5px">Connected Nets (${connNets.length})</div>`;
+    connNets.forEach(t => {
+      const peers = (t.nodes || []).filter(n => n !== c.id);
+      html += `<div style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)">
+        <div style="font-size:11px;color:${t.color};font-weight:600">${t.label}</div>
+        <div style="margin-top:3px">${peers.map(n => `<span class="net-chip" onclick="selectComp('${n}', true)">${n}</span>`).join("")}</div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // Connector pin table if present
+  if (c.pins && c.pins.length) {
+    html += `
+      <table class="pin-table">
+        <thead><tr><th>Pin</th><th>Wire</th><th>Net / Role</th><th>S1</th><th>S2</th></tr></thead>
+        <tbody>
+          ${c.pins.map(p => `
+            <tr class="${p.state === "fault_suspect" ? "suspect" : ""}">
+              <td><strong>${p.pin}</strong></td>
+              <td>${p.wire}</td>
+              <td>${p.net}</td>
+              <td>${p.s1}</td>
+              <td>${p.s2}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+  }
+
+  // Contextual real-photo reference crop
+  if (c.status === "corroded" || c.id === "TP27") {
+    html += `
+      <div style="margin-top:10px;font-size:11px;color:var(--muted)">Loupe Reference (0.5mm scale, cleaned):</div>
+      <img class="ref-img" src="/assets/loupe39_tight.jpg" alt="Loupe view" />
+      <div style="margin-top:6px;font-size:11px;color:var(--muted)">X-Ray Alignment (Bottom TPs over Top Parts):</div>
+      <img class="ref-img" src="/assets/xray_overlay_left.jpg" alt="X-ray overlay" />
+    `;
+  } else if (["Q2702", "R2750", "R2746", "Q2704", "J2703", "J2704"].includes(c.id)) {
+    html += `
+      <div style="margin-top:10px;font-size:11px;color:var(--muted)">Backlit Trace View (Dark = Copper, Green = Gap):</div>
+      <img class="ref-img" src="/assets/backlit_connectors_zoom.jpg" alt="Backlit traces" />
+    `;
+  }
+
+  // Log new bench measurement on this component
+  html += `
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
+      <div style="font-weight:600;font-size:12px;margin-bottom:6px">Log Bench Reading on ${c.id}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
+        <select class="field" id="cl_mode">
+          <option>Ohms / Cont</option>
+          <option>DC Volts (-)</option>
+          <option>DC Volts (+)</option>
+          <option>Diode V</option>
+          <option>Visual / Note</option>
+        </select>
+        <select class="field" id="cl_status">
+          <option value="">Keep Status</option>
+          <option value="ok" ${compLog.status === "ok" ? "selected" : ""}>Mark OK</option>
+          <option value="fault_suspect" ${compLog.status === "fault_suspect" ? "selected" : ""}>Suspect</option>
+          <option value="fault_found" ${compLog.status === "fault_found" ? "selected" : ""}>FAULT FOUND</option>
+        </select>
+      </div>
+      <input class="field" id="cl_val" placeholder="Value (e.g. OL, 0.3 Ω, 12.18 V)" style="margin-bottom:6px" />
+      <div style="display:flex;gap:6px">
+        <input class="field" id="cl_note" placeholder="Notes..." />
+        <button class="btn btn-primary" onclick="saveCompReading('${c.id}')">Add</button>
+      </div>
+    </div>
+  `;
+
+  if (compLog.readings && compLog.readings.length) {
+    html += `<div style="margin-top:10px;font-size:11px;color:var(--muted)">Saved Readings:</div>`;
+    compLog.readings.forEach(r => {
+      html += `
+        <div style="margin-top:4px;padding:5px 7px;background:var(--bg);border:1px solid var(--line);border-radius:5px;font-family:var(--font-mono);font-size:11px">
+          <span style="color:var(--accent)">${r.mode}:</span> <strong>${r.value}</strong>
+          ${r.notes ? `<div style="color:var(--muted);font-family:var(--font-ui)">${r.notes}</div>` : ""}
+          <div style="color:#4b5563;font-size:10px">${r.ts}</div>
+        </div>
+      `;
+    });
+  }
+
+  box.innerHTML = html;
+}
+
+async function applyLiveEdit(cid) {
+  const c = DATA.components.find(x => x.id === cid);
+  if (!c) return;
+  c.x = Number(document.getElementById("ed_x").value) || 0;
+  c.y = Number(document.getElementById("ed_y").value) || 0;
+  c.w = Math.max(6, Number(document.getElementById("ed_w").value) || 10);
+  c.h = Math.max(6, Number(document.getElementById("ed_h").value) || 10);
+  c.rot = Number(document.getElementById("ed_rot").value) || 0;
+  c.side = document.getElementById("ed_side").value;
+  renderBoard();
+  saveBoardLayout(false);
+}
+
+async function applyMetaEdit(cid) {
+  const c = DATA.components.find(x => x.id === cid);
+  if (!c) return;
+  pushUndo();
+  const newId = document.getElementById("ed_id").value.trim() || c.id;
+  c.id = newId;
+  c.cat = document.getElementById("ed_cat").value;
+  c.name = document.getElementById("ed_name").value.trim();
+  c.val = document.getElementById("ed_val").value.trim();
+  c.pkg = document.getElementById("ed_pkg").value.trim();
+  state.selectedComp = newId;
+  await saveBoardLayout(true);
+  toast(`Updated ${newId}`);
+  renderAll();
+}
+
+async function nudgeRot(cid, delta) {
+  const c = DATA.components.find(x => x.id === cid);
+  if (!c) return;
+  pushUndo();
+  c.rot = ((c.rot || 0) + delta) % 360;
+  await saveBoardLayout(true);
+  renderAll();
+}
+
+async function toggleDnp(cid) {
+  const c = DATA.components.find(x => x.id === cid);
+  if (!c) return;
+  pushUndo();
+  c.dnp = !c.dnp;
+  await saveBoardLayout(true);
+  toast(c.dnp ? `${cid} marked as Empty Pads (DNP — no piece)` : `${cid} marked as Installed`);
+  renderAll();
+}
+
+async function flipPin1(cid) {
+  const c = DATA.components.find(x => x.id === cid);
+  if (!c) return;
+  pushUndo();
+  c.pin1_side = c.pin1_side === "right" ? "left" : "right";
+  await saveBoardLayout(true);
+  toast(`${cid} Pin 1 set to ${c.pin1_side.toUpperCase()}`);
+  renderAll();
+}
+
+async function cycleIcPin1(cid) {
+  const c = DATA.components.find(x => x.id === cid);
+  if (!c) return;
+  pushUndo();
+  const order = ["br", "bl", "tl", "tr"];
+  const labels = { br: "Bot-Right", bl: "Bot-Left", tl: "Top-Left", tr: "Top-Right" };
+  const cur = c.pin1_corner || "br";
+  c.pin1_corner = order[(order.indexOf(cur) + 1) % order.length];
+  await saveBoardLayout(true);
+  toast(`${cid} Pin 1 moved to ${labels[c.pin1_corner]}`);
+  renderAll();
+}
+
+async function setConnectorPins(cid, count) {
+  const c = DATA.components.find(x => x.id === cid);
+  if (!c) return;
+  const n = Math.max(1, Math.min(40, parseInt(count, 10) || 1));
+  pushUndo();
+  c.pin_count = n;
+  if (Array.isArray(c.pins)) {
+    while (c.pins.length < n) {
+      c.pins.push({ pin: c.pins.length + 1, wire: "-", net: "Unassigned", s1: "-", s2: "-", state: "untested" });
+    }
+    if (c.pins.length > n) c.pins = c.pins.slice(0, n);
+  }
+  await saveBoardLayout(true);
+  toast(`${cid} set to ${n} pins`);
+  renderAll();
+}
+
+async function setConnectorRows(cid, rows) {
+  const c = DATA.components.find(x => x.id === cid);
+  if (!c) return;
+  pushUndo();
+  c.pin_rows = Math.max(1, Math.min(2, parseInt(rows, 10) || 1));
+  await saveBoardLayout(true);
+  toast(`${cid} set to ${c.pin_rows} row(s)`);
+  renderAll();
+}
+
+async function applyHoleEdit(hid) {
+  const h = DATA.board.holes.find(x => x.id === hid);
+  if (!h) return;
+  h.x = Number(document.getElementById("hl_x").value) || 0;
+  h.y = Number(document.getElementById("hl_y").value) || 0;
+  h.r = Math.max(4, Number(document.getElementById("hl_r").value) || 10);
+  h.label = document.getElementById("hl_lbl").value.trim();
+  renderBoard();
+  saveBoardLayout(false);
+}
+
+async function deleteHole(hid) {
+  pushUndo();
+  DATA.board.holes = DATA.board.holes.filter(x => x.id !== hid);
+  state.selectedHole = null;
+  await saveBoardLayout(true);
+  toast(`Deleted hole ${hid}`);
+  renderAll();
+}
+
+async function updateTrace(tid) {
+  const tr = DATA.traces.find(x => x.id === tid);
+  if (!tr) return;
+  tr.label = document.getElementById("tr_lbl").value.trim();
+  tr.color = document.getElementById("tr_col").value;
+  tr.dashed = document.getElementById("tr_dash").value === "1";
+  await saveBoardLayout(true);
+  toast(`Updated trace ${tid}`);
+  renderAll();
+}
+
+async function deleteTrace(tid) {
+  DATA.traces = DATA.traces.filter(x => x.id !== tid);
+  state.selectedTrace = null;
+  await saveBoardLayout(true);
+  toast(`Deleted trace ${tid}`);
+  renderAll();
+}
+
+async function duplicateComp(cid) {
+  const c = DATA.components.find(x => x.id === cid);
+  if (!c) return;
+  pushUndo();
+  const copy = JSON.parse(JSON.stringify(c));
+  copy.id = c.id + "_COPY";
+  copy.x += 24;
+  copy.y += 24;
+  DATA.components.push(copy);
+  state.selectedComp = copy.id;
+  await saveBoardLayout(true);
+  toast(`Duplicated ${cid} -> ${copy.id}`);
+  renderAll();
+}
+
+async function deleteComp(cid) {
+  pushUndo();
+  DATA.components = DATA.components.filter(x => x.id !== cid);
+  state.selectedComp = null;
+  await saveBoardLayout(true);
+  toast(`Deleted ${cid}`);
+  renderAll();
+}
+
+async function saveCompReading(cid) {
+  const mode = document.getElementById("cl_mode").value;
+  const status = document.getElementById("cl_status").value;
+  const reading = document.getElementById("cl_val").value.trim();
+  const notes = document.getElementById("cl_note").value.trim();
+  const r = await fetch("/api/log/component", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: cid, mode, status, reading, notes })
+  });
+  const j = await r.json();
+  if (j.ok) {
+    LOG = j.log;
+    toast(`Logged reading on ${cid}`);
+    renderAll();
+  }
+}
+
+init();
+</script>
+</body>
+</html>

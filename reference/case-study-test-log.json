@@ -1,0 +1,126 @@
+{
+  "_description": "Reference solved case study from the original Shark UR2360EE repair (2026-12-10). Kept for human and AI comparison; active user readings live in board-model/test_log.json.",
+  "outcome": {
+    "cliff_ir_fault_root_cause": "Single corroded plated via barrel directly under J2703 Pin 8 (TP2731/TP2513) breaking Hop 2 (J2704 Pin 3 <-> J2703 Pin 8) of the Left 3-LED series chain.",
+    "cliff_ir_fix": "One top-side 30 AWG insulated jumper wire soldered between J2704 Pin 3 and J2703 Pin 8. All 6 IR emitters restored immediately.",
+    "dust_bin_fault_root_cause": "Dust Cup Hall PCB (PN 1371624, J2301) was not seated properly in its chassis pocket, so the dust bin magnet did not actuate U1B.",
+    "dust_bin_fix": "Reseated Dust Cup Hall PCB in its pocket; error cleared immediately."
+  },
+  "raw_3d_workbench_log": {
+    "tests": {
+      "T1": {
+        "status": "pass",
+        "reading": "0 \u03a9",
+        "notes": "Logged from 3D Probe Guide",
+        "updated": "2026-12-10T14:48:09"
+      },
+      "T1B": {
+        "status": "fault",
+        "reading": "OL",
+        "notes": "Logged from 3D Probe Guide",
+        "updated": "2026-12-10T15:14:21"
+      },
+      "T2": {
+        "status": "fault",
+        "reading": "OL",
+        "notes": "Logged from 3D Probe Guide",
+        "updated": "2026-12-10T15:05:06"
+      },
+      "T3": {
+        "status": "pass",
+        "reading": "0\u03a9",
+        "notes": "Logged from 3D Probe Guide",
+        "updated": "2026-12-10T15:06:07"
+      },
+      "T4": {
+        "status": "fault",
+        "reading": "OL",
+        "notes": "Logged from 3D Probe Guide",
+        "updated": "2026-12-10T15:06:53"
+      },
+      "T5": {
+        "status": "pass",
+        "reading": "0\u03a9",
+        "notes": "Logged from 3D Probe Guide",
+        "updated": "2026-12-10T15:07:47"
+      },
+      "T6": {
+        "status": "fault",
+        "reading": "OL",
+        "notes": "Logged from 3D Probe Guide",
+        "updated": "2026-12-10T15:08:27"
+      },
+      "T2B": {
+        "status": "pass",
+        "reading": "0\u03a9",
+        "notes": "Logged from 3D Probe Guide",
+        "updated": "2026-12-10T15:09:21"
+      },
+      "T7": {
+        "status": "untested",
+        "reading": ".067V",
+        "notes": "Logged from 3D Probe Guide",
+        "updated": "2026-12-10T15:10:30"
+      }
+    },
+    "components": {},
+    "updated": "2026-12-10T15:14:21"
+  },
+  "verified_final_readings": {
+    "T1": {
+      "status": "pass",
+      "reading": "0 \u03a9",
+      "notes": "Q2702 Tab <-> J2703 Pin 3 solid on top-layer copper pour."
+    },
+    "T2": {
+      "status": "fault_found",
+      "reading": "OL",
+      "notes": "J2704 Pin 3 <-> J2703 Pin 8 completely open \u2014 ROOT CAUSE."
+    },
+    "T2B_bottom_track": {
+      "status": "pass",
+      "reading": "0 \u03a9",
+      "notes": "Underside TP2734 <-> TP2731 copper track still intact."
+    },
+    "T2B_via_J2704_3_to_TP2734": {
+      "status": "pass",
+      "reading": "0 \u03a9",
+      "notes": "Via under J2704 Pin 3 intact."
+    },
+    "T2B_via_J2703_8_to_TP2731": {
+      "status": "fault_found",
+      "reading": "OL",
+      "notes": "Via barrel directly under J2703 Pin 8 corroded open."
+    },
+    "T3": {
+      "status": "pass",
+      "reading": "0 \u03a9",
+      "notes": "J2703 Pin 7 <-> J2703 Pin 4 intact."
+    },
+    "T4": {
+      "status": "pass",
+      "reading": "> 1.0 V forward (both Left & Right Wall IR plugs)",
+      "notes": "Initially logged OL when probing wrong pins (J2701 pins 10-11 are 5V extra sensor, not IR LED). Re-tested on unplugged harness plugs in Diode mode: > 1 V on both sides."
+    },
+    "T5": {
+      "status": "pass",
+      "reading": "0 \u03a9 (GND side) / 3.5 \u03a9 (Emitter to GND)",
+      "notes": "R2746 || R2750 (7R50 || 7R50) healthy."
+    },
+    "T6": {
+      "status": "info",
+      "reading": "OL (battery out)",
+      "notes": "Expected off-state isolation via Q2502; +16.0 V confirmed live at J2704 Pin 4 in S2."
+    },
+    "T7": {
+      "status": "fault_found",
+      "reading": "0.067 V (pre-fix)",
+      "notes": "Q2702 Tab sat near 0 V before jumper because Hop 2 was open."
+    },
+    "T8_dust_cup_hall": {
+      "status": "pass",
+      "reading": "VCC ~5 V, VOUT ~5 V -> toggles with magnet",
+      "notes": "Hall PCB PN 1371624 on J2301 electrically healthy; reseating PCB in chassis pocket fixed dust-bin error."
+    }
+  }
+}
