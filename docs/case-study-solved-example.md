@@ -56,6 +56,8 @@ Full connector spreadsheet: [`../reference/case-study-readings.xlsx`](../referen
    - Soldered **one short insulated 30 AWG jumper wire** on the top side directly from **`J2704` Pin 3** to **`J2703` Pin 8** (bypassing all three corroded underside pads/vias `TP2734`, `TP2513`, and `TP2731`).
    - Verified `< 1 Ω` across the jumper and `OL` to adjacent pins & GND before plugging the battery back in.
    - **Result:** All **6 IR cliff & wall emitters** immediately lit up brightly on a phone camera!
+
+   ![Mock diagram of the 30 AWG top-side jumper wire connecting J2703 Pin 8 and J2704 Pin 3](../reference/photos/left-connectors-jumper-mock.jpg)
 2. **Dust Bin Error Fix (caught before reassembly):**
    - While testing open on the bench, the robot reported a "Check Dust Bin" error.
    - Verified `VCC ≈ 5 V` and `VOUT ≈ 5 V` on the Dust Cup Hall PCB (`PN 1371624`, `J2301`), then discovered the Hall PCB was not fully seated in its chassis pocket next to the dust-bin magnet.
