@@ -10,7 +10,7 @@ I built this workbench to make that kind of fault easier to trace. You can searc
 
 ## Installation
 
-**New to the workbench? Start with Adom Hydrogen.** It installs the tools you need in its workspace and includes the interactive 3D probe guide. Choose standalone if you prefer to use your own Python installation. You only need one option.
+**New to the workbench? Start with Adom Hydrogen.** It manages the workspace tools for you. For the 2D workbench alone, Python and a browser are enough. Choose one setup below.
 
 > [!IMPORTANT]
 > **Windows, macOS, and Linux all use port 8842.** Both options open at [http://localhost:8842/](http://localhost:8842/). Leave the terminal open while you work. Press **Ctrl+C** to stop.
@@ -20,19 +20,20 @@ I built this workbench to make that kind of fault easier to trace. You can searc
 ![Interactive 3D guide showing both probe locations and the meter settings for a selected test](docs/images/3D.png)
 
 1. Install [Adom Hydrogen](https://adom.inc), sign in, and complete [workspace setup](https://wiki.adom.inc). Hydrogen uses a local Linux workspace and may request administrator or desktop permissions.
-2. Run these commands in the **Hydrogen workspace terminal** on any supported host.
+2. Check that `adom/adom-3d-viewer` is installed in the workspace. It’s the only Adom plugin the live 3D guide needs.
+3. Run these commands in the **Hydrogen workspace terminal**.
 
-```bash
-git clone https://github.com/1ichthys/Shark-ur2360ee-Debug.git
-cd Shark-ur2360ee-Debug
-python3 board-model/server.py
-```
+   ```bash
+   git clone https://github.com/1ichthys/Shark-ur2360ee-Debug.git
+   cd Shark-ur2360ee-Debug
+   python3 board-model/server.py
+   ```
 
-3. Open **[the 3D probe guide](http://localhost:8842/3d)** or [the 2D workbench](http://localhost:8842/). Only the URL path changes.
+4. Open **[the 3D probe guide](http://localhost:8842/3d)** or [the 2D workbench](http://localhost:8842/). Both work in a regular browser without `adom-cli`.
 
 ### Option 2 — Standalone
 
-You need [Python 3.8+](https://www.python.org/downloads/) and a browser. No extra packages or account are required to run the workbench.
+You need [Python 3.8+](https://www.python.org/downloads/) and a browser. The 2D workbench needs no Adom plugins or extra Python packages.
 
 1. Select **Code → Download ZIP** on GitHub and extract the archive.
 2. Open a terminal in the extracted folder containing `board-model`.
