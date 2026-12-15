@@ -6,7 +6,7 @@ My Shark kept reporting a cliff. All three infrared emitters on the left were da
 
 I built this workbench to make that kind of fault easier to trace. You can search **874 components** on actual board photos, compare the two sides, and log meter readings as you go. [See how I fixed it](docs/case-study-solved-example.md).
 
-![2D board map with the probe plan and component readings alongside the board photo](docs/images/2D.png)
+![2D board map with the probe plan and component readings alongside the board photo](docs/images/ 2D.png)
 
 ## Installation
 
@@ -17,7 +17,7 @@ I built this workbench to make that kind of fault easier to trace. You can searc
 
 ### Option 1 — Adom Hydrogen (recommended for beginners)
 
-![Interactive 3D guide showing both probe locations and the meter settings for a selected test](docs/images/3D.png)
+![Interactive 3D guide showing both probe locations and the meter settings for a selected test](docs/images/ 3D.png)
 
 1. Install [Adom Hydrogen](https://adom.inc), sign in, and complete [workspace setup](https://wiki.adom.inc). Hydrogen uses a local Linux workspace and may request administrator or desktop permissions.
 2. Run these commands in the **Hydrogen workspace terminal** on any supported host.
