@@ -13,8 +13,8 @@ Do **NOT** confuse the author's archived repair data with the current user's vac
 | `board-model/test_log.json` | **Current user** (starts blank) | Read and log the current user's live bench measurements here (or via `POST /api/log/test` when `server.py` is running). |
 | `docs/troubleshooting-guide.md` | **Generic hardware reference** | Authoritative schematics, pinouts, multimeter modes, and `T1`–`T8` probe plan. |
 | `docs/case-study-solved-example.md` | **Reference solved repair** | Real-world worked example showing how readings looked *before* and *after* fixing a corroded via under `J2703` Pin 8 and a misaligned Dust Cup Hall PCB. |
-| `reference/case-study-test-log.json` | **Reference solved readings (JSON)** | Compare the current user's readings against this known-solved fault pattern (also served at `GET /api/reference-log`). |
-| `reference/case-study-readings.xlsx` | **Reference connector table** | Known-good Right-side voltages & Left-side fault voltages at `14.2 V` and `16.3 V` battery states. |
+| `docs/reference/case-study-test-log.json` | **Reference solved readings (JSON)** | Compare the current user's readings against this known-solved fault pattern (also served at `GET /api/reference-log`). |
+| `docs/reference/case-study-readings.xlsx` | **Reference connector table** | Known-good Right-side voltages & Left-side fault voltages at `14.2 V` and `16.3 V` battery states. |
 
 ---
 

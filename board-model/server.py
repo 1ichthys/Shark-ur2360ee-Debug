@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "board_data.json")
 LOG_FILE = os.path.join(BASE_DIR, "test_log.json")
-REF_LOG_FILE = os.path.join(os.path.dirname(BASE_DIR), "reference", "case-study-test-log.json")
+REF_LOG_FILE = os.path.join(os.path.dirname(BASE_DIR), "docs", "reference", "case-study-test-log.json")
 ASSETS_DIR = os.path.join(BASE_DIR, "assets")
 
 

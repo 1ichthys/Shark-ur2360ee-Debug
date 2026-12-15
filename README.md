@@ -6,7 +6,7 @@ My Shark kept reporting a cliff. All three infrared emitters on the left were da
 
 I built this workbench to make that kind of fault easier to trace. You can search **874 components** on actual board photos, compare the two sides, and log meter readings as you go. [See how I fixed mine](https://github.com/1ichthys/Shark-ur2360ee-Debug/wiki/How-I-Fixed-Mine).
 
-![2D board map with the probe plan and component readings alongside the board photo](docs/images/2D.png)
+![2D board map with the probe plan and component readings alongside the board photo](docs/reference/photos/2D.jpg)
 
 ## Installation
 
@@ -17,7 +17,7 @@ I built this workbench to make that kind of fault easier to trace. You can searc
 
 ### Option 1 — Adom Hydrogen (recommended for beginners)
 
-![Interactive 3D guide showing both probe locations and the meter settings for a selected test](docs/images/3D.png)
+![Interactive 3D guide showing both probe locations and the meter settings for a selected test](docs/reference/photos/3D.jpg)
 
 1. Install [Adom Hydrogen](https://adom.inc), sign in, and complete [workspace setup](https://wiki.adom.inc). Hydrogen uses a local Linux workspace and may request administrator or desktop permissions.
 2. Check that `adom/adom-3d-viewer` is installed in the workspace. It’s the only Adom plugin the live 3D guide needs.

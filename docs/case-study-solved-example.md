@@ -1,7 +1,7 @@
 # Reference Case Study — Real Solved Shark UR2360EE Repair
 
 > **Note:** This document preserves the author's original measurements, diagnostic reasoning, and verified repair as a **reference baseline** for future users and AI agents. Your own readings belong in `board-model/test_log.json` (which starts blank).
-> Machine-readable data: [`../reference/case-study-test-log.json`](../reference/case-study-test-log.json) and [`../reference/case-study-readings.xlsx`](../reference/case-study-readings.xlsx).
+> Machine-readable data: [`reference/case-study-test-log.json`](reference/case-study-test-log.json) and [`reference/case-study-readings.xlsx`](reference/case-study-readings.xlsx).
 
 ---
 
@@ -16,7 +16,7 @@
 ---
 
 ## 2. Prior Baseline Measurements (Sessions 1 & 2)
-Full connector spreadsheet: [`../reference/case-study-readings.xlsx`](../reference/case-study-readings.xlsx).
+Full connector spreadsheet: [`reference/case-study-readings.xlsx`](reference/case-study-readings.xlsx).
 
 - **Ground & logic rails healthy:** GND continuity confirmed on `J2704-1`, `J2703-1 & 5`, `J2702-1`, `J2701-1, 5 & 10`, `J2301-3`; `3.3 V` pull-ups present on all phototransistor lines; `5.1 V` present on `J2301` and `J2701` Pins 9 & 11.
 - **Driver transistors & sense resistors healthy on both sides:**
@@ -57,7 +57,7 @@ Full connector spreadsheet: [`../reference/case-study-readings.xlsx`](../referen
    - Verified `< 1 Ω` across the jumper and `OL` to adjacent pins & GND before plugging the battery back in.
    - **Result:** All **6 IR cliff & wall emitters** immediately lit up brightly on a phone camera!
 
-   ![Mock diagram of the 30 AWG top-side jumper wire connecting J2703 Pin 8 and J2704 Pin 3](../reference/photos/left-connectors-jumper-mock.jpg)
+   ![Mock diagram of the 30 AWG top-side jumper wire connecting J2703 Pin 8 and J2704 Pin 3](reference/photos/left-connectors-jumper-mock.jpg)
 2. **Dust Bin Error Fix (caught before reassembly):**
    - While testing open on the bench, the robot reported a "Check Dust Bin" error.
    - Verified `VCC ≈ 5 V` and `VOUT ≈ 5 V` on the Dust Cup Hall PCB (`PN 1371624`, `J2301`), then discovered the Hall PCB was not fully seated in its chassis pocket next to the dust-bin magnet.

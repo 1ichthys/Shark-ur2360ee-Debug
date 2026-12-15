@@ -5,7 +5,7 @@
 
 This guide documents the proven IR cliff/wall emitter circuit, Dust Cup Hall sensor, board component map, multimeter setup, and step-by-step pinpoint tests (`T1`–`T8`) to diagnose and permanently repair hardware faults without guesswork.
 
-> **Looking for a real solved example?** See [`case-study-solved-example.md`](case-study-solved-example.md) and [`../reference/case-study-test-log.json`](../reference/case-study-test-log.json).
+> **Looking for a real solved example?** See [`case-study-solved-example.md`](case-study-solved-example.md) and [`reference/case-study-test-log.json`](reference/case-study-test-log.json).
 
 ---
 
@@ -43,7 +43,7 @@ This guide documents the proven IR cliff/wall emitter circuit, Dust Cup Hall sen
 ## 3. Proven IR Emitter Series-Chain Architecture
 
 ### 3.1 Sensor PCB Internal Wiring
-Every 4-pin cliff or wall IR module (`PN 1371623` etc., see [`../reference/photos/left-wall-ir-pcb-pn1371623.jpg`](../reference/photos/left-wall-ir-pcb-pn1371623.jpg)) contains only two discrete components — a phototransistor (`PT`) and an IR LED (`IR`):
+Every 4-pin cliff or wall IR module (`PN 1371623` etc., see [`reference/photos/left-wall-ir-pcb-pn1371623.jpg`](reference/photos/left-wall-ir-pcb-pn1371623.jpg)) contains only two discrete components — a phototransistor (`PT`) and an IR LED (`IR`):
 - **Pin 1** (Green on cliff; White on left wall; Blue on right wall): **GND** (PT emitter)
 - **Pin 2** (White on cliff; Yellow on left wall; Brown on right wall): **PT collector** (pulled up to `3.3 V` on motherboard → `U2701` SGM8544 quad op-amp → MCU ADC)
 - **Pin 3** (Black on cliff & left wall; Green on right wall): **IR LED Cathode (−)** *(isolated from GND/3.3V on the sensor PCB)*
